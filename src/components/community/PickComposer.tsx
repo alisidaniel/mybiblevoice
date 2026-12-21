@@ -1,4 +1,3 @@
-// src/components/community/PickComposer.tsx
 import { useState } from "react";
 import { useApp } from "../../context/AppContext";
 import { Icon } from "../ui/Icon";
@@ -20,15 +19,25 @@ export function PickComposer({ onPosted }: { onPosted?: () => void }) {
   const [content, setContent] = useState("");
   const [reference, setReference] = useState("");
   const [topic, setTopic] = useState(TOPICS[0]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const submit = () => {
+  const submit = async () => {
     if (!content.trim() || !reference.trim()) return;
-    createPick(content.trim(), reference.trim(), topic);
-    setContent("");
-    setReference("");
-    setTopic(TOPICS[0]);
-    setExpanded(false);
-    onPosted?.();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await createPick(content.trim(), reference.trim(), topic);
+      setContent("");
+      setReference("");
+      setTopic(TOPICS[0]);
+      setExpanded(false);
+      onPosted?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to post");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (!expanded) {
@@ -90,6 +99,12 @@ export function PickComposer({ onPosted }: { onPosted?: () => void }) {
         </select>
       </div>
 
+      {error && (
+        <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+          {error}
+        </div>
+      )}
+
       <div className="flex items-center justify-end gap-2">
         <button
           onClick={() => setExpanded(false)}
@@ -99,10 +114,10 @@ export function PickComposer({ onPosted }: { onPosted?: () => void }) {
         </button>
         <button
           onClick={submit}
-          disabled={!content.trim() || !reference.trim()}
+          disabled={!content.trim() || !reference.trim() || submitting}
           className="rounded-lg bg-zinc-900 px-4 py-2 text-[12.5px] font-medium text-zinc-50 transition-opacity disabled:opacity-30 dark:bg-zinc-100 dark:text-zinc-900"
         >
-          Post
+          {submitting ? "Posting…" : "Post"}
         </button>
       </div>
     </div>

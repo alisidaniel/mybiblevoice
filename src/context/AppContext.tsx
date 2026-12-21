@@ -1,32 +1,17 @@
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
+  createContext, useCallback, useContext, useEffect, useMemo, useState,
   type ReactNode,
 } from "react";
 import type {
-  JournalEntry,
-  OnboardingPreferences,
-  PlanProgress,
-  StreakState,
-  Topic,
-  User,
-  Verse,
+  CommunityPick, JournalEntry, OnboardingPreferences, PlanProgress,
+  StreakState, Topic, User, Verse,
 } from "../types";
-import { currentUser as seedUser } from "../data/user";
-import { savedVerses as seedSaved } from "../data/verses";
-import { userTopics as seedTopics } from "../data/topics";
-import { journalEntries as seedJournal } from "../data/journal";
-import { storage } from "../services/storage";
-import { emptyStreak, recordActivityFull, type RecordResult } from "../services/streak";
-import type { CommunityPick } from "../data/community";
-
+import { useAuth } from "./AuthContext";
+import { journalApi, meApi, plansApi, communityApi } from "../services/endpoints";
 
 interface AppContextValue {
   user: User;
+  hydrating: boolean;                       
   topics: Topic[];
   savedVerses: Verse[];
   savedStories: string[];
@@ -36,7 +21,6 @@ interface AppContextValue {
   planProgress: PlanProgress[];
   streak: StreakState;
   userPicks: CommunityPick[];
-  
 
   toggleTopic: (id: string) => void;
   addTopic: (label: string) => void;
@@ -54,78 +38,125 @@ interface AppContextValue {
   getPlanProgress: (planId: string) => PlanProgress | null;
   recordActivity: () => void;
   resetStreak: () => void;
-  createPick: (content: string, reference: string, topic: string) => CommunityPick;
+  createPick: (content: string, reference: string, topic: string) => Promise<CommunityPick>;
   deletePick: (id: string) => void;
   resetAll: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-export function AppProvider({ children }: { children: ReactNode }) {
-  const [hydrated, setHydrated] = useState(false);
+const EMPTY_USER: User = {
+  id: "", firstName: "", lastName: "", avatarInitials: "?",
+  email: "", streak: 0,
+};
 
-  const [topics, setTopics] = useState<Topic[]>(seedTopics);
-  const [savedVerses, setSavedVerses] = useState<Verse[]>(seedSaved);
+const EMPTY_STREAK: StreakState = {
+  count: 0, longestStreak: 0, totalActiveDays: 0, lastActiveDate: null,
+  freezesAvailable: 0, freezesUsed: 0, lastFreezeEarnedAt: null,
+};
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const { session, loading: authLoading } = useAuth();
+  const authed = !!session?.user?.id;
+
+  const [hydrating, setHydrating] = useState(true);   // ← starts true
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [savedVerses, setSavedVerses] = useState<Verse[]>([]);
   const [savedStories, setSavedStories] = useState<string[]>([]);
-  const [journal, setJournal] = useState<JournalEntry[]>(seedJournal);
-  const [preferences, setPreferences] =
-    useState<OnboardingPreferences | null>(null);
+  const [journal, setJournal] = useState<JournalEntry[]>([]);
+  const [preferences, setPreferences] = useState<OnboardingPreferences | null>(null);
   const [hasOnboarded, setHasOnboarded] = useState(false);
   const [planProgress, setPlanProgress] = useState<PlanProgress[]>([]);
-  const [streak, setStreak] = useState<StreakState>(emptyStreak);
+  const [streak, setStreak] = useState<StreakState>(EMPTY_STREAK);
   const [userPicks, setUserPicks] = useState<CommunityPick[]>([]);
 
-  // ── hydrate ─────────────────────────────────────────────────────
   useEffect(() => {
-    setTopics(storage.get("topics", seedTopics));
-    setSavedVerses(storage.get("savedVerses", seedSaved));
-    setSavedStories(storage.get("savedStories", []));
-    setJournal(storage.get("journal", seedJournal));
-    setPreferences(storage.get<OnboardingPreferences | null>("preferences", null));
-    setHasOnboarded(storage.get("hasOnboarded", false));
-    setPlanProgress(storage.get<PlanProgress[]>("planProgress", []));
-    setStreak(storage.get<StreakState>("streak", emptyStreak));
-    setUserPicks(storage.get<CommunityPick[]>("userPicks", []));
-    setHydrated(true);
+    // Still waiting for AuthContext to finish hydrating.
+    if (authLoading) return;
+
+    // Not authenticated → clear everything, hydrating done.
+    if (!authed) {
+      setTopics([]); setSavedVerses([]); setSavedStories([]);
+      setJournal([]); setPreferences(null); setHasOnboarded(false);
+      setPlanProgress([]); setStreak(EMPTY_STREAK); setUserPicks([]);
+      setHydrating(false);
+      return;
+    }
+
+    // Authenticated — fetch everything in parallel.
+    setHydrating(true);
+    Promise.all([
+      meApi.savedVerses().catch(() => []),
+      meApi.savedStories().catch(() => []),
+      meApi.topics().catch(() => []),
+      meApi.getPreferences().catch(() => null),
+      meApi.getStreak().catch(() => null),
+      journalApi.list().catch(() => []),
+      plansApi.myPlans().catch(() => []),
+      communityApi.feed("yours").catch(() => []),
+    ])
+      .then(([verses, stories, topics_, prefs, streak_, journal_, plans, picks]) => {
+        setSavedVerses(verses);
+        setSavedStories(stories);
+        setTopics(topics_);
+        setPreferences(prefs);
+        setHasOnboarded(!!prefs);
+        if (streak_) {
+          setStreak({
+            count: streak_.current,
+            longestStreak: streak_.longest,
+            totalActiveDays: streak_.total_active_days,
+            lastActiveDate: streak_.last_active_date,
+            freezesAvailable: 0, freezesUsed: 0, lastFreezeEarnedAt: null,
+          });
+        }
+        setJournal(journal_);
+        plansApi.list().then((planList) => {
+          setPlanProgress(
+            plans.map((up, idx) => ({
+              planId: planList[idx]?.slug ?? String(up.plan_id),
+              completedDays: up.completed_days ?? [],
+              startedAt: up.started_at,
+              lastReadAt: up.started_at,
+            }))
+          );
+        }).catch(() => {});
+        setUserPicks(picks);
+      })
+      .finally(() => setHydrating(false));
+  }, [authed, authLoading]);
+
+  const bumpStreak = useCallback(async () => {
+    try {
+      const s = await meApi.recordActivity();
+      setStreak({
+        count: s.current, longestStreak: s.longest,
+        totalActiveDays: s.total_active_days, lastActiveDate: s.last_active_date,
+        freezesAvailable: 0, freezesUsed: 0, lastFreezeEarnedAt: null,
+      });
+    } catch { /* ignore */ }
   }, []);
 
-  // ── persist ─────────────────────────────────────────────────────
-  useEffect(() => { if (hydrated) storage.set("topics", topics); }, [topics, hydrated]);
-  useEffect(() => { if (hydrated) storage.set("savedVerses", savedVerses); }, [savedVerses, hydrated]);
-  useEffect(() => { if (hydrated) storage.set("savedStories", savedStories); }, [savedStories, hydrated]);
-  useEffect(() => { if (hydrated) storage.set("journal", journal); }, [journal, hydrated]);
-  useEffect(() => { if (hydrated) storage.set("preferences", preferences); }, [preferences, hydrated]);
-  useEffect(() => { if (hydrated) storage.set("hasOnboarded", hasOnboarded); }, [hasOnboarded, hydrated]);
-  useEffect(() => { if (hydrated) storage.set("planProgress", planProgress); }, [planProgress, hydrated]);
-  useEffect(() => { if (hydrated) storage.set("streak", streak); }, [streak, hydrated]);
-  useEffect(() => { if (hydrated) storage.set("userPicks", userPicks); }, [userPicks, hydrated]);
-
-  // ── topics ──────────────────────────────────────────────────────
   const toggleTopic = useCallback((id: string) => {
-    setTopics((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, active: !t.active } : t))
-    );
+    setTopics((prev) => prev.map((t) => (t.id === id ? { ...t, active: !t.active } : t)));
+    meApi.toggleTopic(id).catch(() => {});
   }, []);
 
   const addTopic = useCallback((label: string) => {
     const id = label.toLowerCase().replace(/\s+/g, "-");
-    setTopics((prev) =>
-      prev.some((t) => t.id === id)
-        ? prev
-        : [...prev, { id, label, active: true }]
-    );
-  }, []);
+    if (topics.some((t) => t.id === id)) return;
+    setTopics((prev) => [...prev, { id, label, active: true }]);
+    meApi.addTopic(label).catch(() => {});
+  }, [topics]);
 
-  // ── verses ──────────────────────────────────────────────────────
   const saveVerse = useCallback((verse: Verse) => {
-    setSavedVerses((prev) =>
-      prev.some((v) => v.id === verse.id) ? prev : [verse, ...prev]
-    );
-    setStreak((s) => recordActivityFull(s).state);
-  }, []);
+    setSavedVerses((prev) => prev.some((v) => v.id === verse.id) ? prev : [verse, ...prev]);
+    meApi.saveVerse(verse).then(bumpStreak).catch(() => {});
+  }, [bumpStreak]);
 
   const unsaveVerse = useCallback((id: string) => {
     setSavedVerses((prev) => prev.filter((v) => v.id !== id));
+    meApi.unsaveVerse(id).catch(() => {});
   }, []);
 
   const isVerseSaved = useCallback(
@@ -133,14 +164,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [savedVerses]
   );
 
-  // ── stories ─────────────────────────────────────────────────────
   const saveStory = useCallback((id: string) => {
-    setSavedStories((prev) => (prev.includes(id) ? prev : [id, ...prev]));
-    setStreak((s) => recordActivityFull(s).state);
-  }, []);
+    setSavedStories((prev) => prev.includes(id) ? prev : [id, ...prev]);
+    meApi.saveStory(id).then(bumpStreak).catch(() => {});
+  }, [bumpStreak]);
 
   const unsaveStory = useCallback((id: string) => {
     setSavedStories((prev) => prev.filter((s) => s !== id));
+    meApi.unsaveStory(id).catch(() => {});
   }, []);
 
   const isStorySaved = useCallback(
@@ -148,63 +179,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [savedStories]
   );
 
-  // ── journal ─────────────────────────────────────────────────────
   const addJournalEntry = useCallback((entry: Omit<JournalEntry, "id">) => {
-    const id = `j_${Date.now()}`;
-    setJournal((prev) => [{ id, ...entry }, ...prev]);
-    setStreak((s) => recordActivityFull(s).state);
-  }, []);
+    const tempId = `temp_${Date.now()}`;
+    setJournal((prev) => [{ id: tempId, ...entry }, ...prev]);
+    journalApi.create(entry)
+      .then((saved) => {
+        setJournal((prev) => prev.map((j) => (j.id === tempId ? saved : j)));
+        return bumpStreak();
+      })
+      .catch(() => {});
+  }, [bumpStreak]);
 
-  // ── onboarding ──────────────────────────────────────────────────
   const completeOnboarding = useCallback((prefs: OnboardingPreferences) => {
     setPreferences(prefs);
     setHasOnboarded(true);
-    setStreak((s) => recordActivityFull(s).state);
-  }, []);
+    meApi.setPreferences(prefs).then(bumpStreak).catch(() => {});
+  }, [bumpStreak]);
 
-  // ── plans ───────────────────────────────────────────────────────
   const startPlan = useCallback((planId: string) => {
-    setPlanProgress((prev) => {
-      if (prev.some((p) => p.planId === planId)) return prev;
-      const now = new Date().toISOString();
-      return [
-        ...prev,
-        { planId, completedDays: [], startedAt: now, lastReadAt: now },
-      ];
-    });
+    plansApi.start(planId)
+      .then((prog) => setPlanProgress((prev) => {
+        if (prev.some((p) => p.planId === planId)) {
+          return prev.map((p) => (p.planId === planId ? prog : p));
+        }
+        return [...prev, prog];
+      }))
+      .catch(() => {});
   }, []);
 
   const completePlanDay = useCallback((planId: string, day: number) => {
-    const now = new Date().toISOString();
-    setPlanProgress((prev) => {
-      const existing = prev.find((p) => p.planId === planId);
-      if (!existing) {
-        return [
-          ...prev,
-          {
-            planId,
-            completedDays: [day],
-            startedAt: now,
-            lastReadAt: now,
-          },
-        ];
-      }
-      if (existing.completedDays.includes(day)) return prev;
-      return prev.map((p) =>
-        p.planId === planId
-          ? {
-              ...p,
-              completedDays: [...p.completedDays, day].sort((a, b) => a - b),
-              lastReadAt: now,
-            }
-          : p
-      );
-    });
-    setStreak((s) => recordActivityFull(s).state);
-  }, []);
+    plansApi.completeDay(planId, day)
+      .then((prog) => {
+        setPlanProgress((prev) => prev.map((p) => (p.planId === planId ? prog : p)));
+        return bumpStreak();
+      })
+      .catch(() => {});
+  }, [bumpStreak]);
 
   const resetPlan = useCallback((planId: string) => {
     setPlanProgress((prev) => prev.filter((p) => p.planId !== planId));
+    plansApi.reset(planId).catch(() => {});
   }, []);
 
   const getPlanProgress = useCallback(
@@ -212,127 +226,52 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [planProgress]
   );
 
-  // ── streak ──────────────────────────────────────────────────────
-  const recordActivity = useCallback((): RecordResult => {
-    const result = recordActivityFull(streak);
-    setStreak(result.state);
-    return result;
-  }, [streak]);
-
+  const recordActivity = useCallback(() => { bumpStreak(); }, [bumpStreak]);
   const resetStreak = useCallback(() => {
-    setStreak(emptyStreak);
+    meApi.resetStreak().then(() => setStreak(EMPTY_STREAK)).catch(() => {});
   }, []);
 
-  // ── community ───────────────────────────────────────────────────
   const createPick = useCallback(
-    (content: string, reference: string, topic: string): CommunityPick => {
-      const pick: CommunityPick = {
-        id: `up_${Date.now()}`,
-        user: { initials: "S", name: "You", handle: "@you" },
-        type: "note",
-        content,
-        reference,
-        reactions: 0,
-        comments: 0,
-        postedAt: new Date().toISOString(),
-        topic,
-      };
+    async (content: string, reference: string, topic: string): Promise<CommunityPick> => {
+      const pick = await communityApi.create(content, reference, topic);
       setUserPicks((prev) => [pick, ...prev]);
-      setStreak((s) => recordActivityFull(s).state);
+      bumpStreak();
       return pick;
     },
-    []
+    [bumpStreak]
   );
 
   const deletePick = useCallback((id: string) => {
     setUserPicks((prev) => prev.filter((p) => p.id !== id));
+    communityApi.remove(id).catch(() => {});
   }, []);
 
-  // ── reset all ───────────────────────────────────────────────────
   const resetAll = useCallback(() => {
-    setTopics(seedTopics);
-    setSavedVerses(seedSaved);
-    setSavedStories([]);
-    setJournal(seedJournal);
-    setPreferences(null);
-    setHasOnboarded(false);
-    setPlanProgress([]);
-    setStreak(emptyStreak);
-    setUserPicks([]);
-    [
-      "topics",
-      "savedVerses",
-      "savedStories",
-      "journal",
-      "preferences",
-      "hasOnboarded",
-      "planProgress",
-      "streak",
-      "userPicks",
-    ].forEach((k) => storage.remove(k));
+    setTopics([]); setSavedVerses([]); setSavedStories([]);
+    setJournal([]); setPreferences(null); setHasOnboarded(false);
+    setPlanProgress([]); setStreak(EMPTY_STREAK); setUserPicks([]);
   }, []);
+
+  const user: User = session?.user ?? EMPTY_USER;
 
   const value = useMemo<AppContextValue>(
     () => ({
-      user: seedUser,
-      topics,
-      savedVerses,
-      savedStories,
-      journal,
-      preferences,
-      hasOnboarded,
-      planProgress,
-      streak,
-      userPicks,
-      toggleTopic,
-      addTopic,
-      saveVerse,
-      unsaveVerse,
-      isVerseSaved,
-      saveStory,
-      unsaveStory,
-      isStorySaved,
-      addJournalEntry,
-      completeOnboarding,
-      startPlan,
-      completePlanDay,
-      resetPlan,
-      getPlanProgress,
-      recordActivity,
-      resetStreak,
-      createPick,
-      deletePick,
-      resetAll,
+      user, hydrating, topics, savedVerses, savedStories, journal, preferences,
+      hasOnboarded, planProgress, streak, userPicks,
+      toggleTopic, addTopic, saveVerse, unsaveVerse, isVerseSaved,
+      saveStory, unsaveStory, isStorySaved, addJournalEntry,
+      completeOnboarding, startPlan, completePlanDay, resetPlan,
+      getPlanProgress, recordActivity, resetStreak, createPick,
+      deletePick, resetAll,
     }),
     [
-      topics,
-      savedVerses,
-      savedStories,
-      journal,
-      preferences,
-      hasOnboarded,
-      planProgress,
-      streak,
-      userPicks,
-      toggleTopic,
-      addTopic,
-      saveVerse,
-      unsaveVerse,
-      isVerseSaved,
-      saveStory,
-      unsaveStory,
-      isStorySaved,
-      addJournalEntry,
-      completeOnboarding,
-      startPlan,
-      completePlanDay,
-      resetPlan,
-      getPlanProgress,
-      recordActivity,
-      resetStreak,
-      createPick,
-      deletePick,
-      resetAll,
+      user, hydrating, topics, savedVerses, savedStories, journal, preferences,
+      hasOnboarded, planProgress, streak, userPicks,
+      toggleTopic, addTopic, saveVerse, unsaveVerse, isVerseSaved,
+      saveStory, unsaveStory, isStorySaved, addJournalEntry,
+      completeOnboarding, startPlan, completePlanDay, resetPlan,
+      getPlanProgress, recordActivity, resetStreak, createPick,
+      deletePick, resetAll,
     ]
   );
 

@@ -20,7 +20,7 @@ export default function Onboarding() {
     contentTypes: ["verse", "devotional"],
     topics: ["peace"],
     depth: 40,
-    translation: "ESV",
+    translation: "BSB",
   });
 
   const next = () => {

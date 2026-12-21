@@ -1,12 +1,33 @@
-import { books, getDummyChapter } from "../data/bibleBooks";
+// src/services/bibleReaderService.ts
+import { bibleApi } from "./endpoints";
 import type { Book, Chapter, ReaderTranslation } from "../types/bibleReader";
 
-const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+interface BackendBook {
+  book_id: string;
+  name: string;
+  testament: string;
+  chapter_count: number;
+  sort_order: number;
+}
+
+interface BackendChapter {
+  book_id: string;
+  book_name: string;
+  chapter: number;
+  translation: string;
+  verses: Array<{ number: number; text: string; book_id: string | null; chapter: number | null }>;
+}
 
 export const bibleReaderService = {
-  async getBooks(): Promise<Book[]> {
-    await delay(50);
-    return books;
+  async getBooks(translation: ReaderTranslation = "KJV"): Promise<Book[]> {
+    const rows = await bibleApi.books(translation);
+    return rows.map((b: BackendBook) => ({
+      id: b.book_id,
+      name: b.name,
+      testament: (b.testament === "OT" ? "OT" : "NT"),
+      chapters: b.chapter_count,
+      sortOrder: b.sort_order,
+    }));
   },
 
   async getChapter(
@@ -14,26 +35,16 @@ export const bibleReaderService = {
     chapter: number,
     translation: ReaderTranslation
   ): Promise<Chapter> {
-    await delay(250);
-    const dummy = getDummyChapter(bookId, chapter);
-    if (dummy) {
-      // Real backend: return the stored chapter in the requested translation
-      return { ...dummy, translation };
-    }
-
-    // Fallback for chapters not in dummy data — shows the structure works
-    const book = books.find((b) => b.id === bookId);
+    const c: BackendChapter = await bibleApi.chapter(bookId, chapter, translation);
     return {
-      bookId,
-      bookName: book?.name ?? "Unknown",
-      chapter,
-      translation,
-      verses: [
-        {
-          number: 1,
-          text: `Chapter ${chapter} of ${book?.name ?? bookId} — connect the backend to load the full text from your stored Bible corpus.`,
-        },
-      ],
+      bookId: c.book_id,
+      bookName: c.book_name,
+      chapter: c.chapter,
+      translation: c.translation as ReaderTranslation,
+      verses: c.verses.map((v) => ({
+        number: v.number,
+        text: v.text.replace(/^¶\s*/, ""),
+      })),
     };
   },
 };

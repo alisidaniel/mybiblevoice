@@ -1,18 +1,68 @@
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { readingPlans } from "../data/readingPlans";
+import { plansApi, bookName } from "../services/endpoints";
 import { useApp } from "../context/AppContext";
 import { SpeakButton } from "../components/audio/SpeakButton";
 import { Icon } from "../components/ui/Icon";
 import NotFound from "./NotFound";
+import type { ReadingPlan } from "../types/plans";
+
+const GRADIENTS = [
+  "from-[#2A2A2E] to-[#131316]",
+  "from-[#3A3A3E] to-[#1C1C1F]",
+  "from-[#404044] to-[#1F1F22]",
+];
 
 export default function PlanDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const plan = readingPlans.find((p) => p.id === id);
-
   const { getPlanProgress, startPlan, completePlanDay, resetPlan } = useApp();
+  const [plan, setPlan] = useState<ReadingPlan | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
-  if (!plan) return <NotFound />;
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    setLoading(true);
+    setNotFound(false);
+    plansApi
+      .detail(id)
+      .then((detail) => {
+        if (cancelled) return;
+        setPlan({
+          id: detail.slug,
+          title: detail.title,
+          subtitle: detail.description,
+          durationDays: detail.duration_days,
+          theme: (detail.topics || "").split(",")[0] || "faith",
+          gradientClass: GRADIENTS[Math.abs(detail.slug.length) % GRADIENTS.length],
+          days: detail.days.map((d) => ({
+            day: d.day_number,
+            title: d.title,
+            reference: `${bookName(d.book_id)} ${d.chapter}:${d.verse_start ?? 1}`,
+            verse: d.verse_text,
+            reflection: d.prompt,
+          })),
+        });
+      })
+      .catch(() => { if (!cancelled) setNotFound(true); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="h-64 animate-pulse rounded-2xl bg-zinc-100" />
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-32 animate-pulse rounded-xl bg-zinc-100" />
+        ))}
+      </div>
+    );
+  }
+
+  if (notFound || !plan) return <NotFound />;
 
   const progress = getPlanProgress(plan.id);
   const completed = progress?.completedDays ?? [];
@@ -47,7 +97,6 @@ export default function PlanDetail() {
         )}
       </div>
 
-      {/* hero */}
       <div
         className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${plan.gradientClass} p-8 text-zinc-50 sm:p-10`}
       >
@@ -95,7 +144,6 @@ export default function PlanDetail() {
         </div>
       </div>
 
-      {/* days */}
       <div className="flex flex-col gap-2">
         {plan.days.map((d) => {
           const done = completed.includes(d.day);
@@ -114,11 +162,9 @@ export default function PlanDetail() {
               <div className="mb-3 flex items-start gap-4">
                 <div
                   className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[13px] font-semibold ${
-                    done
+                    done || isNext
                       ? "bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900"
-                      : isNext
-                        ? "bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900"
-                        : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+                      : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
                   }`}
                 >
                   {done ? <Icon name="check" size={14} /> : d.day}
@@ -140,20 +186,24 @@ export default function PlanDetail() {
                 </div>
               </div>
 
-              <p className="mb-3 border-l-2 border-zinc-200 pl-3 font-serif text-[15px] italic leading-snug text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
-                "{d.verse}"
-              </p>
+              {d.verse && (
+                <p className="mb-3 border-l-2 border-zinc-200 pl-3 font-serif text-[15px] italic leading-snug text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
+                  "{d.verse}"
+                </p>
+              )}
 
               <p className="mb-4 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400">
                 {d.reflection}
               </p>
 
               <div className="flex items-center gap-2">
-                <SpeakButton
-                  text={d.verse}
-                  reference={d.reference}
-                  variant="light"
-                />
+                {d.verse && (
+                  <SpeakButton
+                    text={d.verse}
+                    reference={d.reference}
+                    variant="light"
+                  />
+                )}
                 {!done && progress && (
                   <button
                     onClick={() => completePlanDay(plan.id, d.day)}

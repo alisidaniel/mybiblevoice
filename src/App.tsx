@@ -5,7 +5,6 @@ import { AppLayout } from "./components/layout/AppLayout";
 import { InstallBanner } from "./components/pwa/InstallBanner";
 import { OfflineBadge } from "./components/ui/OfflineBadge";
 
-
 import DailyFeed from "./pages/DailyFeed";
 import StoryDetail from "./pages/StoryDetail";
 import Journal from "./pages/Journal";
@@ -26,7 +25,6 @@ import Community from "./pages/Community";
 import NewPick from "./pages/NewPick";
 import BibleExplorer from "./pages/BibleExplorer";
 
-
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
@@ -45,7 +43,17 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 }
 
 function OnboardingGate() {
-  const { hasOnboarded } = useApp();
+  const { hasOnboarded, hydrating } = useApp();
+
+  // Still fetching /api/me/preferences — don't redirect yet.
+  if (hydrating) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#FAFAFA] text-zinc-400 dark:bg-zinc-950">
+        Loading…
+      </div>
+    );
+  }
+
   if (!hasOnboarded) return <Navigate to="/onboarding" replace />;
   return <AppLayout />;
 }
@@ -56,11 +64,9 @@ export default function App() {
       <AppProvider>
         <BrowserRouter>
           <Routes>
-            {/* public */}
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
 
-            {/* onboarding — auth required, no app shell */}
             <Route
               path="/onboarding"
               element={
@@ -70,7 +76,6 @@ export default function App() {
               }
             />
 
-            {/* app — auth + onboarded */}
             <Route
               element={
                 <RequireAuth>

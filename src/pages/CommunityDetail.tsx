@@ -1,51 +1,77 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { communityPicks } from "../data/community";
-import { commentsFor, type Comment } from "../data/comments";
+import { communityApi } from "../services/endpoints";
 import { CommentList } from "../components/community/CommentList";
 import { Icon } from "../components/ui/Icon";
 import { useApp } from "../context/AppContext";
 import NotFound from "./NotFound";
+import type { CommunityPick } from "../types";
+
+interface ApiComment {
+  id: string;
+  pick_id: string;
+  parent_id: string | null;
+  author: { initials: string; name: string; handle: string };
+  body: string;
+  posted_at: string;
+  likes: number;
+}
 
 export default function CommunityDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { userPicks, deletePick } = useApp();
+  const { deletePick, user } = useApp();
 
-  const pick = useMemo(
-    () =>
-      [...userPicks, ...communityPicks].find((p) => p.id === id) ?? null,
-    [id, userPicks]
-  );
-
-  const isUserPick = userPicks.some((p) => p.id === id);
-
-  const [thread, setThread] = useState<Comment[]>(() =>
-    pick ? commentsFor(pick.id) : []
-  );
+  const [pick, setPick] = useState<CommunityPick | null>(null);
+  const [thread, setThread] = useState<ApiComment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
   const [reacted, setReacted] = useState(false);
   const [shared, setShared] = useState(false);
 
-  const reactions = useMemo(
-    () => (pick ? pick.reactions + (reacted ? 1 : 0) : 0),
-    [pick, reacted]
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    setLoading(true);
+    setNotFound(false);
+    Promise.all([communityApi.get(id), communityApi.comments(id)])
+      .then(([p, c]) => {
+        if (cancelled) return;
+        setPick(p);
+        setThread(c as ApiComment[]);
+      })
+      .catch(() => { if (!cancelled) setNotFound(true); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [id]);
+
+  const isUserPick = useMemo(
+    () => pick ? pick.user.handle === `@${user.email.split("@")[0]}` : false,
+    [pick, user.email]
   );
 
-  if (!pick) return <NotFound />;
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="h-64 animate-pulse rounded-xl bg-zinc-100" />
+        <div className="h-32 animate-pulse rounded-xl bg-zinc-100" />
+      </div>
+    );
+  }
 
-  const handleAdd = (body: string) => {
-    setThread((prev) => [
-      ...prev,
-      {
-        id: `c_${Date.now()}`,
-        pickId: pick.id,
-        parentId: null,
-        author: { initials: "S", name: "You", handle: "@you" },
-        body,
-        postedAt: new Date().toISOString(),
-        likes: 0,
-      },
-    ]);
+  if (notFound || !pick) return <NotFound />;
+
+  const handleReact = async () => {
+    try {
+      const updated = await communityApi.react(pick.id);
+      setPick(updated);
+      setReacted((v) => !v);
+    } catch { /* ignore */ }
+  };
+
+  const handleAdd = async (body: string) => {
+    const c = await communityApi.addComment(pick.id, body);
+    setThread((prev) => [...prev, c as ApiComment]);
   };
 
   const handleShare = () => {
@@ -53,15 +79,26 @@ export default function CommunityDetail() {
     setTimeout(() => setShared(false), 1500);
   };
 
+  const mappedComments = thread.map((c) => ({
+    id: c.id,
+    pickId: c.pick_id,
+    parentId: c.parent_id,
+    author: c.author,
+    body: c.body,
+    postedAt: c.posted_at,
+    likes: c.likes,
+  }));
+
   return (
     <div className="flex flex-col gap-6">
-      <button
-        onClick={() => navigate(-1)}
-        className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-      >
-        <Icon name="arrow-left" size={14} />
-        Back
-      </button>
+      <div className="flex items-center justify-between">
+        <button
+          onClick={() => navigate(-1)}
+          className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+        >
+          <Icon name="arrow-left" size={14} />
+          Back
+        </button>
         {isUserPick && (
           <button
             onClick={() => {
@@ -75,8 +112,8 @@ export default function CommunityDetail() {
             Delete
           </button>
         )}
+      </div>
 
-      {/* pick */}
       <article className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <div className="mb-4 flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-zinc-200 text-[13px] font-bold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
@@ -103,18 +140,17 @@ export default function CommunityDetail() {
           {pick.content}
         </p>
 
-        <div className="mb-5 rounded-lg border-l-2 border-zinc-300 bg-zinc-50 px-4 py-3 dark:border-zinc-700 dark:bg-zinc-950">
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-            {pick.reference}
+        {pick.reference && (
+          <div className="mb-5 rounded-lg border-l-2 border-zinc-300 bg-zinc-50 px-4 py-3 dark:border-zinc-700 dark:bg-zinc-950">
+            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              {pick.reference}
+            </div>
           </div>
-          <div className="font-serif text-[15px] italic text-zinc-600 dark:text-zinc-300">
-            {quoteFor(pick.reference)}
-          </div>
-        </div>
+        )}
 
         <div className="flex items-center gap-3 border-t border-zinc-100 pt-4 text-[13px] dark:border-zinc-800">
           <button
-            onClick={() => setReacted((v) => !v)}
+            onClick={handleReact}
             className={`inline-flex items-center gap-1.5 font-medium transition-colors ${
               reacted
                 ? "text-zinc-900 dark:text-zinc-100"
@@ -122,7 +158,7 @@ export default function CommunityDetail() {
             }`}
           >
             <Icon name="heart" size={14} className={reacted ? "fill-current" : ""} />
-            {reactions}
+            {pick.reactions}
           </button>
           <span className="inline-flex items-center gap-1.5 text-zinc-400">
             <Icon name="journal" size={14} />
@@ -138,17 +174,7 @@ export default function CommunityDetail() {
         </div>
       </article>
 
-      <CommentList comments={thread} onAdd={handleAdd} />
+      <CommentList comments={mappedComments} onAdd={handleAdd} />
     </div>
   );
-}
-
-function quoteFor(reference: string): string {
-  const lookup: Record<string, string> = {
-    "Psalm 46:10": "Be still, and know that I am God.",
-    "Luke 15:20": "But while he was still a long way off, his father saw him and felt compassion.",
-    "Mark 4:35-41": "And he awoke and rebuked the wind and said to the sea, 'Peace! Be still!'",
-    "Isaiah 41:10": "Fear not, for I am with you.",
-  };
-  return lookup[reference] ?? "—";
 }

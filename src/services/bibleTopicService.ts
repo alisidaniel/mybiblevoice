@@ -1,75 +1,70 @@
-import { bibleTopics, mockStudyContent } from "../data/bibleTopics";
-import type {
-  BibleTopic,
-  TopicStudyRequest,
-  TopicStudyResult,
-  TranslationId,
-} from "../types/bible";
+// src/services/bibleTopicService.ts
+import { studiesApi } from "./endpoints";
+import type { BibleTopic, TopicStudyResult, TranslationId } from "../types/bible";
 
-const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// A lightweight topic catalog. Each has a title, icon, short summary.
+// Verses are NOT pre-listed here — they're fetched when a study is generated.
+// If you want key verses shown before a study, add a small fetch in `selectTopic`
+// or expand this catalog.
+const TOPIC_CATALOG: Array<{ id: string; title: string; icon: string; summary: string }> = [
+  { id: "peace",     title: "Peace",      icon: "heart",    summary: "God's peace that guards the heart and quiets the mind." },
+  { id: "anxiety",   title: "Anxiety",    icon: "shield",   summary: "What Scripture says about worry, fear, and rest." },
+  { id: "grace",     title: "Grace",      icon: "star",     summary: "Unearned favor — the heart of the gospel." },
+  { id: "faith",     title: "Faith",      icon: "shield",   summary: "Trusting God when you can't see the path." },
+  { id: "hope",      title: "Hope",       icon: "star",     summary: "Anchored hope in a world that shifts." },
+  { id: "love",      title: "Love",       icon: "heart",    summary: "God's love for us and the love we're called to show." },
+  { id: "forgiveness", title: "Forgiveness", icon: "heart", summary: "Receiving it, extending it." },
+  { id: "healing",   title: "Healing",    icon: "shield",   summary: "God's restoration for body and soul." },
+  { id: "grief",     title: "Grief",      icon: "heart",    summary: "Comfort for the mourning." },
+  { id: "purpose",   title: "Purpose",    icon: "star",     summary: "Finding God's call in your life." },
+  { id: "gratitude", title: "Gratitude",  icon: "star",     summary: "Thankfulness as a way of seeing." },
+  { id: "wisdom",    title: "Wisdom",     icon: "library",  summary: "The fear of the Lord is the beginning of wisdom." },
+  { id: "worship",   title: "Worship",    icon: "star",     summary: "What it means to honor God with your whole life." },
+  { id: "identity",  title: "Identity",   icon: "shield",   summary: "Who you are in Christ." },
+];
 
 export const bibleTopicService = {
-  /** Free: search topics by title, alias, or verse reference. */
   async search(query: string): Promise<BibleTopic[]> {
-    await delay(180);
     const q = query.trim().toLowerCase();
-    if (!q) return bibleTopics;
+    const matches = !q
+      ? TOPIC_CATALOG
+      : TOPIC_CATALOG.filter(
+          (t) =>
+            t.title.toLowerCase().includes(q) ||
+            t.summary.toLowerCase().includes(q)
+        );
 
-    return bibleTopics.filter(
-      (t) =>
-        t.title.toLowerCase().includes(q) ||
-        t.summary.toLowerCase().includes(q) ||
-        t.aliases.some((a) => a.includes(q)) ||
-        t.verses.some((v) => v.reference.toLowerCase().includes(q))
-    );
+    // Shape as BibleTopic. `verses` is empty until a study is generated
+    // (the study response carries verse_refs). If you want to preview verses
+    // before generating, fetch /api/verse/daily or /api/bible/... here.
+    return matches.map((t) => ({
+      id: t.id,
+      title: t.title,
+      icon: t.icon,
+      summary: t.summary,
+      verseCount: 0,
+      verses: [],
+    }));
   },
 
-  /** Free: get a single topic with its free-tier verses. */
-  async getTopic(id: string): Promise<BibleTopic | null> {
-    await delay(120);
-    return bibleTopics.find((t) => t.id === id) ?? null;
-  },
+  async generateStudy(input: {
+    topicId: string;
+    focus: "context" | "connections" | "application" | "all";
+    translation: TranslationId;
+  }): Promise<TopicStudyResult> {
+    const topic = TOPIC_CATALOG.find((t) => t.id === input.topicId);
+    if (!topic) throw new Error(`Unknown topic: ${input.topicId}`);
 
-  /** Free: get verses for a topic in a specific translation. */
-  async getTopicVerses(
-    topicId: string,
-    translation: TranslationId
-  ): Promise<BibleTopic["verses"]> {
-    await delay(150);
-    const topic = bibleTopics.find((t) => t.id === topicId);
-    if (!topic) return [];
-    // In real backend: fetch from your stored Bible DB filtered by translation
-    return topic.verses.map((v) => ({ ...v, translation }));
-  },
+    // Map "focus" to a depth. "all" = balanced, others could be quick.
+    const depth = input.focus === "all" ? "balanced" : "balanced";
 
-  /**
-   * PAID: AI deep-dive study.
-   * In production this hits POST /api/ai/topic-study and streams.
-   * Here it returns mock content after a delay.
-   */
-  async generateStudy(
-    request: TopicStudyRequest
-  ): Promise<TopicStudyResult> {
-    await delay(1200);
-    const base = mockStudyContent[request.topicId];
-    if (base) return { ...base, focus: request.focus };
+    const res = await studiesApi.create(topic.title, input.translation, depth);
 
-    // Generic fallback for topics without mock content
-    const topic = bibleTopics.find((t) => t.id === request.topicId);
     return {
-      topicId: request.topicId,
-      focus: request.focus,
-      sections: [
-        {
-          heading: "Overview",
-          body: `A deep study of ${topic?.title ?? "this topic"} would appear here, generated by the AI from your stored Bible corpus and cross-reference data.`,
-        },
-      ],
-      crossReferences: topic?.verses.map((v) => ({
-        reference: v.reference,
-        text: v.text,
-      })) ?? [],
-      generatedAt: new Date().toISOString(),
+      content: res.content,
+      verseRefs: res.verse_refs,
+      creditsSpent: res.credits_spent,
+      fromCache: res.from_cache,
     };
   },
 };

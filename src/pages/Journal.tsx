@@ -1,19 +1,20 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApp } from "../context/AppContext";
 import { JournalEntry } from "../components/journal/JournalEntry";
 import { JournalCalendar } from "../components/journal/JournalCalendar";
-import { useOfflineQueue } from "../hooks/useOfflineQueue";
-import { dailyVerse } from "../data/verses";
+import { useVerse } from "../hooks/useVerse";
 import { isoDate } from "../lib/date";
 
 const moods = ["grateful", "peaceful", "seeking", "heavy", "hopeful"] as const;
 
 export default function Journal() {
   const { journal, addJournalEntry } = useApp();
+  const { data } = useVerse();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [mood, setMood] = useState<(typeof moods)[number]>("peaceful");
-  const { enqueue, online } = useOfflineQueue();
+
+  const dailyVerse = data?.verse;
 
   const filtered = useMemo(() => {
     const list = selectedDate
@@ -23,21 +24,14 @@ export default function Journal() {
   }, [journal, selectedDate]);
 
   const submit = () => {
-    if (!note.trim()) return;
-    const entry = {
+    if (!note.trim() || !dailyVerse) return;
+    addJournalEntry({
       date: isoDate(new Date()),
       verseReference: dailyVerse.reference,
       verseText: dailyVerse.text,
       note: note.trim(),
       mood,
-    };
-  
-    if (online) {
-      addJournalEntry(entry);
-    } else {
-      enqueue("journal:create", entry);
-    }
-  
+    });
     setNote("");
   };
 
@@ -58,15 +52,16 @@ export default function Journal() {
         onSelectDate={setSelectedDate}
       />
 
-      {/* New entry */}
       <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
         <div className="mb-4 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-          New entry · {dailyVerse.reference}
+          New entry{dailyVerse ? ` · ${dailyVerse.reference}` : ""}
         </div>
 
-        <p className="mb-4 border-l-2 border-zinc-200 pl-3 font-serif text-[16px] italic leading-snug text-zinc-600">
-          "{dailyVerse.text}"
-        </p>
+        {dailyVerse && (
+          <p className="mb-4 border-l-2 border-zinc-200 pl-3 font-serif text-[16px] italic leading-snug text-zinc-600">
+            "{dailyVerse.text}"
+          </p>
+        )}
 
         <textarea
           value={note}
@@ -92,14 +87,9 @@ export default function Journal() {
               </button>
             ))}
           </div>
-          {!online && (
-            <div className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11.5px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
-              You're offline — this entry will sync when you reconnect.
-            </div>
-          )}
           <button
             onClick={submit}
-            disabled={!note.trim()}
+            disabled={!note.trim() || !dailyVerse}
             className="ml-auto rounded-lg bg-zinc-900 px-4 py-2 text-[13px] font-medium text-zinc-50 transition-opacity disabled:opacity-30"
           >
             Save entry
@@ -107,7 +97,6 @@ export default function Journal() {
         </div>
       </div>
 
-      {/* Entries list */}
       <div className="flex flex-col gap-3">
         {filtered.length === 0 ? (
           <div className="rounded-xl border border-dashed border-zinc-300 p-12 text-center text-[13.5px] text-zinc-400">

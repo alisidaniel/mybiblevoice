@@ -34,7 +34,7 @@ export default function Profile() {
         contentTypes: ["verse", "devotional"],
         topics: [],
         depth: 40,
-        translation: "ESV",
+        translation: "BSB",
       }),
       [key]: value,
     };

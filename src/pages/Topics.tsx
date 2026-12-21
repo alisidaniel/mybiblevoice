@@ -1,18 +1,61 @@
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
-import { allTopics } from "../data/topics";
-import { allStories } from "../data/stories";
+import { storiesApi } from "../services/endpoints";
 import { StoryCard } from "../components/stories/StoryCard";
+import type { Story, Topic } from "../types";
+
+const ALL_TOPICS: Topic[] = [
+  { id: "peace", label: "Peace", active: false },
+  { id: "grace", label: "Grace", active: false },
+  { id: "purpose", label: "Purpose", active: false },
+  { id: "healing", label: "Healing", active: false },
+  { id: "identity", label: "Identity", active: false },
+  { id: "faith", label: "Faith", active: false },
+  { id: "hope", label: "Hope", active: false },
+  { id: "love", label: "Love", active: false },
+  { id: "forgiveness", label: "Forgiveness", active: false },
+  { id: "gratitude", label: "Gratitude", active: false },
+  { id: "marriage", label: "Marriage", active: false },
+  { id: "parenting", label: "Parenting", active: false },
+  { id: "money", label: "Money", active: false },
+  { id: "grief", label: "Grief", active: false },
+  { id: "obedience", label: "Obedience", active: false },
+  { id: "endurance", label: "Endurance", active: false },
+  { id: "prophecy", label: "Prophecy", active: false },
+  { id: "wisdom", label: "Wisdom", active: false },
+  { id: "worship", label: "Worship", active: false },
+  { id: "evangelism", label: "Evangelism", active: false },
+];
 
 export default function Topics() {
   const { topics, toggleTopic, addTopic } = useApp();
   const navigate = useNavigate();
+  const [stories, setStories] = useState<Story[]>([]);
 
-  const selected = new Set(topics.filter((t) => t.active).map((t) => t.label.toLowerCase()));
+  useEffect(() => {
+    let cancelled = false;
+    storiesApi
+      .list()
+      .then((rows) => { if (!cancelled) setStories(rows); })
+      .catch(() => { if (!cancelled) setStories([]); });
+    return () => { cancelled = true; };
+  }, []);
 
-  const recommended = allStories.filter((s) =>
-    s.tags.some((tag) => selected.has(tag.toLowerCase()))
+  const selected = useMemo(
+    () => new Set(topics.filter((t) => t.active).map((t) => t.label.toLowerCase())),
+    [topics]
   );
+
+  const recommended = useMemo(
+    () =>
+      stories.filter((s) =>
+        s.tags.some((tag) => selected.has(tag.toLowerCase()))
+      ),
+    [stories, selected]
+  );
+
+  const discover = ALL_TOPICS.filter((t) => !topics.some((u) => u.id === t.id));
 
   return (
     <div className="flex flex-col gap-6">
@@ -30,6 +73,11 @@ export default function Topics() {
           Your selected topics
         </div>
         <div className="flex flex-wrap gap-1.5">
+          {topics.length === 0 && (
+            <span className="text-[12.5px] text-zinc-400">
+              No topics yet — add some below.
+            </span>
+          )}
           {topics.map((t) => (
             <button
               key={t.id}
@@ -51,17 +99,15 @@ export default function Topics() {
           Discover more topics
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {allTopics
-            .filter((t) => !topics.some((u) => u.id === t.id))
-            .map((t) => (
-              <button
-                key={t.id}
-                onClick={() => addTopic(t.label)}
-                className="rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-[12.5px] font-medium text-zinc-600 transition-colors hover:border-zinc-400 hover:text-zinc-900"
-              >
-                + {t.label}
-              </button>
-            ))}
+          {discover.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => addTopic(t.label)}
+              className="rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-[12.5px] font-medium text-zinc-600 transition-colors hover:border-zinc-400 hover:text-zinc-900"
+            >
+              + {t.label}
+            </button>
+          ))}
         </div>
       </div>
 

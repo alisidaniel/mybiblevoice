@@ -1,56 +1,46 @@
 import { useEffect, useState } from "react";
-import { api, type VerseOfDayResponse } from "../services/api";
-import { ai } from "../services/ai";
+import { verseApi } from "../services/endpoints";
 import { useApp } from "../context/AppContext";
+import type { Verse, WhyReason } from "../types";
 
-interface State {
-  data: VerseOfDayResponse | null;
-  loading: boolean;
-  error: string | null;
+interface VerseOfDayResponse {
+  verse: Verse;
+  why: WhyReason;
 }
 
 export function useVerse() {
-  const { preferences, topics } = useApp();
-  const [state, setState] = useState<State>({
-    data: null,
-    loading: true,
-    error: null,
-  });
+  const { preferences } = useApp();
+  const [data, setData] = useState<VerseOfDayResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setState((s) => ({ ...s, loading: true, error: null }));
+    setLoading(true);
+    setError(null);
 
-    const load = async () => {
-      try {
-        // If we have preferences, ask AI; else fall back to default API
-        if (preferences) {
-          const activeTopics = topics.filter((t) => t.active).map((t) => t.label);
-          const result = await ai.recommendVerse({
-            preferences,
-            topics: activeTopics,
-            recentMoods: [],
-          });
-          if (!cancelled) setState({ data: result, loading: false, error: null });
-          return;
-        }
-        const result = await api.getVerseOfDay();
-        if (!cancelled) setState({ data: result, loading: false, error: null });
-      } catch (e) {
-        if (!cancelled)
-          setState({
-            data: null,
-            loading: false,
-            error: e instanceof Error ? e.message : "Failed to load verse",
-          });
-      }
-    };
+    const translation = preferences?.translation ?? "BSB";
+    verseApi.daily(translation)
+      .then((verse) => {
+        if (cancelled) return;
+        setData({
+          verse,
+          why: {
+            summary:
+              "Selected for today from your daily reading. Return tomorrow for the next verse.",
+            emphasisWords: [],
+            linkLabel: "Read the reasoning",
+            linkHref: "#",
+          },
+        });
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load verse");
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
 
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [preferences, topics]);
+    return () => { cancelled = true; };
+  }, [preferences?.translation]);
 
-  return state;
+  return { data, loading, error };
 }

@@ -1,13 +1,23 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BibleTabs, type BibleTab } from "../components/bible/BibleTabs";
 import { TopicTab } from "../components/bible/TopicTab";
 import { StoriesTab } from "../components/bible/StoriesTab";
 import { ReadTab } from "../components/bible/ReadTab";
 import { Icon } from "../components/ui/Icon";
+import { studiesApi } from "../services/endpoints";
 
 export default function BibleExplorer() {
   const [tab, setTab] = useState<BibleTab>("read");
-  const [credits] = useState(25);
+  const [credits, setCredits] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    studiesApi
+      .quota()
+      .then((q) => { if (!cancelled) setCredits(q.balance); })
+      .catch(() => { if (!cancelled) setCredits(0); });
+    return () => { cancelled = true; };
+  }, []);
 
   return (
     <div className="flex flex-col gap-6">
@@ -22,7 +32,7 @@ export default function BibleExplorer() {
         </div>
         <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-[12px] font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
           <Icon name="star" size={12} className="text-amber-500" />
-          {credits} credits
+          {credits === null ? "…" : `${credits} credits`}
         </div>
       </div>
 

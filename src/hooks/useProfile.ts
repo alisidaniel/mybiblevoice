@@ -2,14 +2,8 @@ import { useApp } from "../context/AppContext";
 
 export function useProfile() {
   const {
-    user,
-    topics,
-    preferences,
-    savedVerses,
-    journal,
-    toggleTopic,
-    addTopic,
-    completeOnboarding,
+    user, topics, preferences, savedVerses, journal,
+    toggleTopic, addTopic, completeOnboarding,
   } = useApp();
 
   const stats = {
@@ -20,12 +14,8 @@ export function useProfile() {
   };
 
   return {
-    user,
-    topics,
-    preferences,
-    stats,
-    toggleTopic,
-    addTopic,
+    user, topics, preferences, stats,
+    toggleTopic, addTopic,
     updatePreferences: completeOnboarding,
   };
 }

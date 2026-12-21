@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { communityPicks, type CommunityPick } from "../../data/community";
+import { communityApi } from "../../services/endpoints";
 import { useApp } from "../../context/AppContext";
 import { Icon } from "../ui/Icon";
+import type { CommunityPick } from "../../types";
 
 function timeAgo(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -26,20 +27,34 @@ export function CommunityPicks({
 }: Props) {
   const { userPicks } = useApp();
   const navigate = useNavigate();
+  const [feed, setFeed] = useState<CommunityPick[]>([]);
+  const [loading, setLoading] = useState(true);
   const [reacted, setReacted] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    communityApi
+      .feed("popular")
+      .then((rows) => { if (!cancelled) setFeed(rows); })
+      .catch(() => { if (!cancelled) setFeed([]); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [userPicks.length]);
 
   const go = (path: string) => {
     onNavigate?.();
     navigate(path);
   };
 
-  const allPicks = useMemo<CommunityPick[]>(
-    () =>
-      [...userPicks, ...communityPicks].sort((a, b) =>
-        a.postedAt < b.postedAt ? 1 : -1
-      ),
-    [userPicks]
-  );
+  const allPicks = useMemo<CommunityPick[]>(() => {
+    const byId = new Map<string, CommunityPick>();
+    for (const p of feed) byId.set(p.id, p);
+    for (const p of userPicks) byId.set(p.id, p);
+    return [...byId.values()].sort((a, b) =>
+      a.postedAt < b.postedAt ? 1 : -1
+    );
+  }, [feed, userPicks]);
 
   const visible = allPicks.slice(0, limit);
 
@@ -73,19 +88,31 @@ export function CommunityPicks({
           </button>
         </div>
 
-        <div className="flex flex-col gap-3">
-          {visible.map((pick) => (
-            <PickCard
-              key={pick.id}
-              pick={pick}
-              reacted={!!reacted[pick.id]}
-              onReact={() =>
-                setReacted((r) => ({ ...r, [pick.id]: !r[pick.id] }))
-              }
-              onOpen={() => go(`/community/${pick.id}`)}
-            />
-          ))}
-        </div>
+        {loading ? (
+          <div className="flex flex-col gap-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-24 animate-pulse rounded-lg bg-zinc-100" />
+            ))}
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-[12px] text-zinc-400 dark:border-zinc-800">
+            Nothing in the community yet.
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {visible.map((pick) => (
+              <PickCard
+                key={pick.id}
+                pick={pick}
+                reacted={!!reacted[pick.id]}
+                onReact={() =>
+                  setReacted((r) => ({ ...r, [pick.id]: !r[pick.id] }))
+                }
+                onOpen={() => go(`/community/${pick.id}`)}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

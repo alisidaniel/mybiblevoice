@@ -107,3 +107,16 @@ export interface StreakState {
   freezesUsed: number;
   lastFreezeEarnedAt: string | null;
 }
+
+
+export interface CommunityPick {
+  id: string;
+  user: { initials: string; name: string; handle: string };
+  type: "verse" | "story" | "note";
+  content: string;
+  reference: string;
+  reactions: number;
+  comments: number;
+  postedAt: string;
+  topic: string;
+}

@@ -1,15 +1,47 @@
-import { useMemo, useState } from "react";
+// src/components/bible/SemanticSearch.tsx
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { semanticSearch, suggestedQueries } from "../../services/search";
+import { storiesApi } from "../../services/endpoints";
 import { Icon } from "../ui/Icon";
+import type { Story } from "../../types";
+
+const SUGGESTIONS = [
+  "God in the storm",
+  "a father forgives",
+  "courage in fear",
+  "the resurrection",
+  "grace and mercy",
+];
 
 export function SemanticSearch() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [stories, setStories] = useState<Story[]>([]);
   const navigate = useNavigate();
 
-  const results = useMemo(() => semanticSearch(query, 5), [query]);
-  const suggestions = useMemo(() => suggestedQueries(), []);
+  useEffect(() => {
+    let cancelled = false;
+    storiesApi
+      .list()
+      .then((rows) => { if (!cancelled) setStories(rows); })
+      .catch(() => { if (!cancelled) setStories([]); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return stories
+      .map((story) => {
+        const haystack = `${story.title} ${story.summary} ${story.tags.join(" ")}`.toLowerCase();
+        const words = q.split(/\s+/).filter(Boolean);
+        const hits = words.filter((w) => haystack.includes(w)).length;
+        return { story, score: hits / Math.max(words.length, 1) };
+      })
+      .filter((r) => r.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
+  }, [stories, query]);
 
   const go = (id: string) => {
     navigate(`/stories/${id}`);
@@ -41,7 +73,7 @@ export function SemanticSearch() {
                 Try asking
               </div>
               <div className="flex flex-col gap-0.5">
-                {suggestions.map((s) => (
+                {SUGGESTIONS.map((s) => (
                   <button
                     key={s}
                     onClick={() => setQuery(s)}
@@ -68,11 +100,7 @@ export function SemanticSearch() {
                   className="flex items-start gap-3 border-b border-zinc-100 px-4 py-3 text-left transition-colors last:border-none hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800/60"
                 >
                   <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-zinc-800 to-zinc-900">
-                    <Icon
-                      name={hit.story.icon}
-                      size={14}
-                      className="text-white/50"
-                    />
+                    <Icon name={hit.story.icon} size={14} className="text-white/50" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="mb-0.5 flex items-center gap-2">

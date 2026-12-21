@@ -1,28 +1,34 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApp } from "../context/AppContext";
-import { allStories } from "../data/stories";
+import { storiesApi } from "../services/endpoints";
 import { StoryCard } from "../components/stories/StoryCard";
 import { Tabs, type TabItem } from "../components/ui/Tabs";
 import { Icon } from "../components/ui/Icon";
 import { SpeakButton } from "../components/audio/SpeakButton";
+import type { Story } from "../types";
 
 type TabId = "all" | "verses" | "stories";
 
 export default function Saved() {
-  const {
-    savedVerses,
-    unsaveVerse,
-    savedStories,
-  } = useApp();
-
+  const { savedVerses, unsaveVerse, savedStories } = useApp();
   const [tab, setTab] = useState<TabId>("all");
+  const [allStories, setAllStories] = useState<Story[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    storiesApi
+      .list()
+      .then((rows) => { if (!cancelled) setAllStories(rows); })
+      .catch(() => { if (!cancelled) setAllStories([]); });
+    return () => { cancelled = true; };
+  }, []);
 
   const savedStoryObjects = useMemo(
     () =>
       savedStories
         .map((id) => allStories.find((s) => s.id === id))
-        .filter((s): s is (typeof allStories)[number] => Boolean(s)),
-    [savedStories]
+        .filter((s): s is Story => Boolean(s)),
+    [savedStories, allStories]
   );
 
   const tabs: TabItem[] = [
@@ -59,7 +65,6 @@ export default function Saved() {
         </div>
       )}
 
-      {/* VERSES */}
       {showVerses && savedVerses.length > 0 && (
         <section className="flex flex-col gap-3">
           {tab === "all" && (
@@ -104,7 +109,6 @@ export default function Saved() {
         </section>
       )}
 
-      {/* STORIES */}
       {showStories && savedStoryObjects.length > 0 && (
         <section className="flex flex-col gap-3">
           {tab === "all" && (

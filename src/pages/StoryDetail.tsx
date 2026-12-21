@@ -1,14 +1,40 @@
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/ui/Icon";
-import { allStories } from "../data/stories";
+import { storiesApi } from "../services/endpoints";
 import NotFound from "./NotFound";
+import type { Story } from "../types";
 
 export default function StoryDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const story = allStories.find((s) => s.id === id);
+  const [story, setStory] = useState<Story | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
-  if (!story) return <NotFound />;
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    setLoading(true);
+    setNotFound(false);
+    storiesApi
+      .detail(id)
+      .then((s) => { if (!cancelled) setStory(s); })
+      .catch(() => { if (!cancelled) setNotFound(true); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="h-64 animate-pulse rounded-2xl bg-zinc-100" />
+        <div className="h-96 animate-pulse rounded-xl bg-zinc-100" />
+      </div>
+    );
+  }
+
+  if (notFound || !story) return <NotFound />;
 
   return (
     <div className="flex flex-col gap-6">

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TopicSearch } from "./TopicSearch";
 import { TopicCard } from "./TopicCard";
 import { VersePicker } from "./VersePicker";
 import { DeepStudyPanel } from "./DeepStudyPanel";
 import { useBibleTopic } from "../../hooks/useBibleTopic";
+import { studiesApi } from "../../services/endpoints";
 import { Icon } from "../ui/Icon";
 
 export function TopicTab() {
@@ -21,15 +22,31 @@ export function TopicTab() {
     runStudy,
   } = useBibleTopic();
 
-  const [credits, setCredits] = useState(25);
+  const [credits, setCredits] = useState<number | null>(null);
 
-  const handleStudy = (focus: "context" | "connections" | "application" | "all") => {
-    if (credits < 5) {
+  useEffect(() => {
+    let cancelled = false;
+    studiesApi
+      .quota()
+      .then((q) => { if (!cancelled) setCredits(q.balance); })
+      .catch(() => { if (!cancelled) setCredits(0); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const handleStudy = async (focus: "context" | "connections" | "application" | "all") => {
+    if (credits === null || credits < 5) {
       alert("Not enough credits. Visit Billing to purchase more.");
       return;
     }
-    setCredits((c) => c - 5);
-    runStudy(focus);
+    setCredits((c) => (c === null ? null : c - 5));
+    try {
+      await runStudy(focus);
+      // Re-fetch balance after the study to sync (in case it was cached/free)
+      studiesApi.quota().then((q) => setCredits(q.balance)).catch(() => {});
+    } catch {
+      // runStudy's own error handling shows the message; re-fetch balance
+      studiesApi.quota().then((q) => setCredits(q.balance)).catch(() => {});
+    }
   };
 
   if (!selected) {

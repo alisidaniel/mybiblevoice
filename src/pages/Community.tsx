@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { communityPicks, type CommunityPick } from "../data/community";
 import { useApp } from "../context/AppContext";
+import { communityApi } from "../services/endpoints";
 import { PickComposer } from "../components/community/PickComposer";
 import { Tabs, type TabItem } from "../components/ui/Tabs";
 import { Icon } from "../components/ui/Icon";
+import type { CommunityPick } from "../types";
 
 function timeAgo(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -19,19 +20,32 @@ export default function Community() {
   const { userPicks } = useApp();
   const navigate = useNavigate();
   const [tab, setTab] = useState<"all" | "yours" | "popular">("all");
+  const [feed, setFeed] = useState<CommunityPick[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const combined = useMemo<CommunityPick[]>(
-    () =>
-      [...userPicks, ...communityPicks].sort((a, b) =>
-        a.postedAt < b.postedAt ? 1 : -1
-      ),
-    [userPicks]
-  );
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    communityApi
+      .feed(tab)
+      .then((rows) => { if (!cancelled) setFeed(rows); })
+      .catch(() => { if (!cancelled) setFeed([]); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [tab, userPicks.length]);
+
+  const combined = useMemo<CommunityPick[]>(() => {
+    const byId = new Map<string, CommunityPick>();
+    for (const p of feed) byId.set(p.id, p);
+    for (const p of userPicks) byId.set(p.id, p);
+    return [...byId.values()].sort((a, b) =>
+      a.postedAt < b.postedAt ? 1 : -1
+    );
+  }, [feed, userPicks]);
 
   const visible = useMemo(() => {
-    if (tab === "yours") return userPicks;
-    if (tab === "popular")
-      return [...combined].sort((a, b) => b.reactions - a.reactions);
+    if (tab === "yours") return combined.filter((p) => userPicks.some((u) => u.id === p.id));
+    if (tab === "popular") return [...combined].sort((a, b) => b.reactions - a.reactions);
     return combined;
   }, [tab, combined, userPicks]);
 
@@ -56,7 +70,13 @@ export default function Community() {
 
       <Tabs tabs={tabs} active={tab} onChange={(id) => setTab(id as typeof tab)} />
 
-      {visible.length === 0 ? (
+      {loading ? (
+        <div className="flex flex-col gap-2">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-32 animate-pulse rounded-xl bg-zinc-100" />
+          ))}
+        </div>
+      ) : visible.length === 0 ? (
         <div className="rounded-xl border border-dashed border-zinc-300 p-12 text-center text-[13.5px] text-zinc-400 dark:border-zinc-800">
           {tab === "yours"
             ? "You haven't posted anything yet."
@@ -80,9 +100,7 @@ export default function Community() {
                       {pick.user.name}
                     </span>
                     <span className="text-zinc-400">·</span>
-                    <span className="text-zinc-400">
-                      {timeAgo(pick.postedAt)}
-                    </span>
+                    <span className="text-zinc-400">{timeAgo(pick.postedAt)}</span>
                   </div>
                   <div className="text-[11.5px] text-zinc-400">
                     {pick.user.handle}

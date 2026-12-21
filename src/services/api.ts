@@ -1,70 +1,42 @@
-import { dailyVerse, savedVerses as seedSaved, whyReason } from "../data/verses";
-import { allStories, relatedStories } from "../data/stories";
-import { journalEntries } from "../data/journal";
-import { weekVerses, type WeekVerse } from "../data/weekVerses";
-import type {
-  JournalEntry,
-  Story,
-  Verse,
-  WhyReason,
-} from "../types";
+const BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
+const TOKEN_KEY = "mybiblevoice:v1:token";
 
-const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export const setToken = (t: string | null) =>
+  t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY);
 
-export interface VerseOfDayResponse {
-  verse: Verse;
-  why: WhyReason;
+export class ApiError extends Error {
+  status: number;
+  detail: unknown;
+  constructor(status: number, detail: unknown) {
+    super(typeof detail === "string" ? detail : `HTTP ${status}`);
+    this.status = status;
+    this.detail = detail;
+  }
 }
 
-export const api = {
-  async getVerseOfDay(): Promise<VerseOfDayResponse> {
-    await delay(150);
-    return { verse: dailyVerse, why: whyReason };
-  },
+async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(opts.headers as Record<string, string> | undefined),
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
 
-  async getWeekVerses(): Promise<WeekVerse[]> {
-    await delay(200);
-    return weekVerses;
-  },
+  const res = await fetch(`${BASE}${path}`, { ...opts, headers });
+  if (res.status === 204) return undefined as T;
 
-  async getSavedVerses(): Promise<Verse[]> {
-    await delay(150);
-    return seedSaved;
-  },
+  const isJson = res.headers.get("content-type")?.includes("application/json");
+  const body = isJson ? await res.json() : await res.text();
+  if (!res.ok) throw new ApiError(res.status, (body as any)?.detail ?? body);
+  return body as T;
+}
 
-  async getStories(params?: {
-    testament?: "OT" | "NT";
-    tag?: string;
-    query?: string;
-  }): Promise<Story[]> {
-    await delay(200);
-    let list = [...allStories];
-    if (params?.testament) list = list.filter((s) => s.testament === params.testament);
-    if (params?.tag) list = list.filter((s) => s.tags.includes(params.tag!));
-    if (params?.query) {
-      const q = params.query.toLowerCase();
-      list = list.filter(
-        (s) =>
-          s.title.toLowerCase().includes(q) ||
-          s.summary.toLowerCase().includes(q) ||
-          s.reference.toLowerCase().includes(q)
-      );
-    }
-    return list;
-  },
-
-  async getStory(id: string): Promise<Story | null> {
-    await delay(150);
-    return allStories.find((s) => s.id === id) ?? null;
-  },
-
-  async getRelatedStories(): Promise<Story[]> {
-    await delay(100);
-    return relatedStories;
-  },
-
-  async getJournal(): Promise<JournalEntry[]> {
-    await delay(150);
-    return journalEntries;
-  },
+export const http = {
+  get: <T>(p: string) => req<T>(p),
+  post: <T>(p: string, d?: unknown) =>
+    req<T>(p, { method: "POST", body: d !== undefined ? JSON.stringify(d) : undefined }),
+  put: <T>(p: string, d?: unknown) =>
+    req<T>(p, { method: "PUT", body: d !== undefined ? JSON.stringify(d) : undefined }),
+  del: <T>(p: string) => req<T>(p, { method: "DELETE" }),
 };
