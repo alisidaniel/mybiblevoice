@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { BookPicker } from "./BookPicker";
 import { ChapterReader } from "./ChapterReader";
 import { TranslationBar } from "./TranslationBar";
 import { useBibleReader } from "../../hooks/useBibleReader";
+import { http } from "../../services/api";
 
 export function ReadTab() {
   const {
@@ -20,6 +21,15 @@ export function ReadTab() {
   } = useBibleReader();
 
   const [pickerOpen, setPickerOpen] = useState(true);
+
+  useEffect(() => {
+  if (!data || !book) return;
+  http.post("/api/me/reading-progress", {
+    translation,
+    book_id: book.id,
+    chapter: data.chapter,
+  }).catch(() => {});
+}, [book?.id, data?.chapter, translation]);
 
   return (
     <div className="flex flex-col gap-4">

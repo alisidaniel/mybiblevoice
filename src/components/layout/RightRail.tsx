@@ -3,6 +3,7 @@ import { useApp } from "../../context/AppContext";
 import { CommunityPicks } from "../community/CommunityPicks";
 import { useStreak } from "../../hooks/useStreak";
 import { useT } from "../../i18n/I18nContext";
+import { useReadingProgress } from "../../hooks/useReadingProgress";
 
 export function StreakCard() {
   const streak = useStreak();
@@ -51,6 +52,7 @@ export function StreakCard() {
 
 export function RightRailContent({ onNavigate }: { onNavigate?: () => void } = {}) {
   const { topics } = useApp();
+  const { items } = useReadingProgress();
 
   return (
     <div className="flex flex-col gap-3">
@@ -79,6 +81,34 @@ export function RightRailContent({ onNavigate }: { onNavigate?: () => void } = {
               </span>
             ))}
           </div>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="mb-3 text-[10.5px] font-semibold uppercase tracking-widest text-zinc-400">
+          Continue reading
+        </div>
+        {items.length === 0 ? (
+          <div className="text-[12px] text-zinc-400">No reading history yet.</div>
+        ) : (
+          items.slice(0, 3).map((item, i) => (
+            <a
+              key={`${item.book_id}-${item.chapter}`}
+              href={`/bible?book=${item.book_id}&chapter=${item.chapter}`}
+              className={`flex cursor-pointer items-center gap-2.5 py-2 text-[13px] text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 ${
+                i < Math.min(items.length, 3) - 1
+                  ? "border-b border-zinc-100 dark:border-zinc-800"
+                  : ""
+              }`}
+            >
+              <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                {item.book_name}
+              </span>
+              <span className="ml-auto text-[11px] tabular-nums text-zinc-400">
+                Chapter {item.chapter}
+              </span>
+            </a>
+          ))
         )}
       </div>
 
