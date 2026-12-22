@@ -9,6 +9,7 @@ export type IconName =
   | "library"
   | "journal"
   | "play"
+  | "pause"
   | "heart"
   | "share"
   | "star"
@@ -67,6 +68,12 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   play: <polygon points="6 4 20 12 6 20 6 4" />,
+  pause: (
+    <>
+      <rect x="6" y="4" width="4" height="16" />
+      <rect x="14" y="4" width="4" height="16" />
+    </>
+  ),
   heart: (
     <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" />
   ),
@@ -101,7 +108,7 @@ const paths: Record<IconName, React.ReactNode> = {
 };
 
 export function Icon({ name, size = 16, ...rest }: IconProps) {
-  const filled = name === "heart" || name === "play";
+  const filled = name === "heart" || name === "play" || name === "pause";
   return (
     <svg
       viewBox="0 0 24 24"
