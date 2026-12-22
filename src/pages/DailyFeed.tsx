@@ -142,12 +142,14 @@ export default function DailyFeed() {
               savedActive={saved}
               onAmen={() => setAmenActive((v) => !v)}
               onSave={handleSave}
-              onShare={() => {
-                setToast({
-                  id: `t_${Date.now()}`,
-                  title: "Shared",
-                  body: "Link copied to clipboard.",
-                });
+              onShare={(result) => {
+                if (result === "shared") {
+                  setToast({ id: `t_${Date.now()}`, title: "Shared", body: "Verse shared." });
+                } else if (result === "copied") {
+                  setToast({ id: `t_${Date.now()}`, title: "Copied", body: "Verse copied to clipboard." });
+                } else {
+                  setToast({ id: `t_${Date.now()}`, title: "Couldn't share", body: "Copy failed. Try selecting the text manually." });
+                }
               }}
             />
           </div>

@@ -11,7 +11,7 @@ import { journalApi, meApi, plansApi, communityApi } from "../services/endpoints
 
 interface AppContextValue {
   user: User;
-  hydrating: boolean;                       
+  hydrating: boolean;
   topics: Topic[];
   savedVerses: Verse[];
   savedStories: string[];
@@ -57,9 +57,11 @@ const EMPTY_STREAK: StreakState = {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const { session, loading: authLoading } = useAuth();
-  const authed = !!session?.user?.id;
+  const userId = session?.user?.id ?? null;
 
-  const [hydrating, setHydrating] = useState(true);   // ← starts true
+  // We've hydrated data for this exact user id.
+  const [hydratedFor, setHydratedFor] = useState<string | null>(null);
+
   const [topics, setTopics] = useState<Topic[]>([]);
   const [savedVerses, setSavedVerses] = useState<Verse[]>([]);
   const [savedStories, setSavedStories] = useState<string[]>([]);
@@ -70,21 +72,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [streak, setStreak] = useState<StreakState>(EMPTY_STREAK);
   const [userPicks, setUserPicks] = useState<CommunityPick[]>([]);
 
+  // Derived: still hydrating if we're authed but haven't hydrated THIS user yet.
+  const hydrating = authLoading || (!!userId && hydratedFor !== userId);
+
   useEffect(() => {
-    // Still waiting for AuthContext to finish hydrating.
     if (authLoading) return;
 
-    // Not authenticated → clear everything, hydrating done.
-    if (!authed) {
+    if (!userId) {
+      // Logged out — clear and mark hydrated-for-nobody.
       setTopics([]); setSavedVerses([]); setSavedStories([]);
       setJournal([]); setPreferences(null); setHasOnboarded(false);
       setPlanProgress([]); setStreak(EMPTY_STREAK); setUserPicks([]);
-      setHydrating(false);
+      setHydratedFor(null);
       return;
     }
 
-    // Authenticated — fetch everything in parallel.
-    setHydrating(true);
+    // Already hydrated this user — no refetch.
+    if (hydratedFor === userId) return;
+
+    let cancelled = false;
     Promise.all([
       meApi.savedVerses().catch(() => []),
       meApi.savedStories().catch(() => []),
@@ -94,37 +100,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
       journalApi.list().catch(() => []),
       plansApi.myPlans().catch(() => []),
       communityApi.feed("yours").catch(() => []),
-    ])
-      .then(([verses, stories, topics_, prefs, streak_, journal_, plans, picks]) => {
-        setSavedVerses(verses);
-        setSavedStories(stories);
-        setTopics(topics_);
-        setPreferences(prefs);
-        setHasOnboarded(!!prefs);
-        if (streak_) {
-          setStreak({
-            count: streak_.current,
-            longestStreak: streak_.longest,
-            totalActiveDays: streak_.total_active_days,
-            lastActiveDate: streak_.last_active_date,
-            freezesAvailable: 0, freezesUsed: 0, lastFreezeEarnedAt: null,
-          });
-        }
-        setJournal(journal_);
-        plansApi.list().then((planList) => {
-          setPlanProgress(
-            plans.map((up, idx) => ({
-              planId: planList[idx]?.slug ?? String(up.plan_id),
-              completedDays: up.completed_days ?? [],
-              startedAt: up.started_at,
-              lastReadAt: up.started_at,
-            }))
-          );
-        }).catch(() => {});
-        setUserPicks(picks);
-      })
-      .finally(() => setHydrating(false));
-  }, [authed, authLoading]);
+    ]).then(([verses, stories, topics_, prefs, streak_, journal_, plans, picks]) => {
+      if (cancelled) return;
+      setSavedVerses(verses);
+      setSavedStories(stories);
+      setTopics(topics_);
+      setPreferences(prefs);
+      setHasOnboarded(!!prefs);
+      if (streak_) {
+        setStreak({
+          count: streak_.current,
+          longestStreak: streak_.longest,
+          totalActiveDays: streak_.total_active_days,
+          lastActiveDate: streak_.last_active_date,
+          freezesAvailable: 0, freezesUsed: 0, lastFreezeEarnedAt: null,
+        });
+      }
+      setJournal(journal_);
+      plansApi.list().then((planList) => {
+        if (cancelled) return;
+        setPlanProgress(
+          plans.map((up, idx) => ({
+            planId: planList[idx]?.slug ?? String(up.plan_id),
+            completedDays: up.completed_days ?? [],
+            startedAt: up.started_at,
+            lastReadAt: up.started_at,
+          }))
+        );
+      }).catch(() => {});
+      setUserPicks(picks);
+      setHydratedFor(userId);        // ← hydration complete for this user
+    }).catch(() => {
+      if (!cancelled) setHydratedFor(userId);
+    });
+
+    return () => { cancelled = true; };
+  }, [userId, authLoading, hydratedFor]);
 
   const bumpStreak = useCallback(async () => {
     try {

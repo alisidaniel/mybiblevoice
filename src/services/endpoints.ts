@@ -195,7 +195,7 @@ function toUser(u: BackendUser, streakCurrent = 0): User {
 function toVerse(v: BackendVerse, translation = "BSB", position = 2): Verse {
   return {
     id: `${v.book_id ?? "UNK"}-${v.chapter ?? 1}-${v.number}`,
-    text: v.text.replace(/^¶\s*/, ""), // strip KJV pilcrow
+    text: v.text.replace(/^¶\s*/, ""),
     reference: verseRef(v.book_id, v.chapter, v.number),
     translation,
     position,
