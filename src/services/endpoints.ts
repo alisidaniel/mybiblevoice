@@ -11,7 +11,6 @@ import type {
   Topic,
   User,
   Verse,
-  WhyReason,
 } from "../types";
 
 
@@ -416,7 +415,6 @@ export const meApi = {
     }));
   },
   async saveVerse(v: Verse): Promise<void> {
-    const [book, chapVerse] = v.reference.split(" ");
     const parts = v.reference.match(/(.+)\s(\d+):(\d+)/);
     if (!parts) throw new Error("Cannot parse reference: " + v.reference);
     const [, , chap, verse] = parts;

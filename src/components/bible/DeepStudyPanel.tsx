@@ -119,7 +119,7 @@ export function DeepStudyPanel({
       )}
 
       <div className="mt-6 flex items-center justify-between border-t border-zinc-100 pt-4 text-[11px] text-zinc-400 dark:border-zinc-800">
-        <span>Generated {new Date(study.generatedAt).toLocaleString()}</span>
+        <span>{study.generatedAt && `Generated ${new Date(study.generatedAt).toLocaleString()}`}</span>
         <span className="inline-flex items-center gap-1">
           <Icon name="check" size={11} /> {creditCost} credits used
         </span>

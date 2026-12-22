@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useApp } from "../context/AppContext";
 import { JournalEntry } from "../components/journal/JournalEntry";
 import { JournalCalendar } from "../components/journal/JournalCalendar";

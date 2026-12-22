@@ -6,7 +6,7 @@ import type { BibleTopic, TopicStudyResult, TranslationId } from "../types/bible
 // Verses are NOT pre-listed here — they're fetched when a study is generated.
 // If you want key verses shown before a study, add a small fetch in `selectTopic`
 // or expand this catalog.
-const TOPIC_CATALOG: Array<{ id: string; title: string; icon: string; summary: string }> = [
+const TOPIC_CATALOG: Array<Pick<BibleTopic, "id" | "title" | "icon" | "summary">> = [
   { id: "peace",     title: "Peace",      icon: "heart",    summary: "God's peace that guards the heart and quiets the mind." },
   { id: "anxiety",   title: "Anxiety",    icon: "shield",   summary: "What Scripture says about worry, fear, and rest." },
   { id: "grace",     title: "Grace",      icon: "star",     summary: "Unearned favor — the heart of the gospel." },
@@ -18,7 +18,7 @@ const TOPIC_CATALOG: Array<{ id: string; title: string; icon: string; summary: s
   { id: "grief",     title: "Grief",      icon: "heart",    summary: "Comfort for the mourning." },
   { id: "purpose",   title: "Purpose",    icon: "star",     summary: "Finding God's call in your life." },
   { id: "gratitude", title: "Gratitude",  icon: "star",     summary: "Thankfulness as a way of seeing." },
-  { id: "wisdom",    title: "Wisdom",     icon: "library",  summary: "The fear of the Lord is the beginning of wisdom." },
+  { id: "wisdom",    title: "Wisdom",     icon: "crown",    summary: "The fear of the Lord is the beginning of wisdom." },
   { id: "worship",   title: "Worship",    icon: "star",     summary: "What it means to honor God with your whole life." },
   { id: "identity",  title: "Identity",   icon: "shield",   summary: "Who you are in Christ." },
 ];
@@ -42,8 +42,11 @@ export const bibleTopicService = {
       title: t.title,
       icon: t.icon,
       summary: t.summary,
+      aliases: [],
       verseCount: 0,
+      relatedTopics: [],
       verses: [],
+      gradientClass: "from-[#2A2A2E] to-[#131316]",
     }));
   },
 
@@ -55,16 +58,13 @@ export const bibleTopicService = {
     const topic = TOPIC_CATALOG.find((t) => t.id === input.topicId);
     if (!topic) throw new Error(`Unknown topic: ${input.topicId}`);
 
-    // Map "focus" to a depth. "all" = balanced, others could be quick.
-    const depth = input.focus === "all" ? "balanced" : "balanced";
-
-    const res = await studiesApi.create(topic.title, input.translation, depth);
+    const res = await studiesApi.create(topic.title, input.translation, "balanced");
 
     return {
-      content: res.content,
-      verseRefs: res.verse_refs,
-      creditsSpent: res.credits_spent,
-      fromCache: res.from_cache,
+      topicId: input.topicId,
+      focus: "all",
+      sections: [{ heading: topic.title, body: res.content }],
+      crossReferences: [],
     };
   },
 };

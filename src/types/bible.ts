@@ -47,5 +47,5 @@ export interface TopicStudyResult {
     reference: string;
     text: string;
   }[];
-  generatedAt: string;
+  generatedAt?: string;
 }
