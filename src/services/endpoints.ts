@@ -308,20 +308,33 @@ function toPost(p: BackendPost): CommunityPick {
 
 // ─── Endpoint groups ─────────────────────────────────────────────────
 
+interface AuthResponse {
+  access_token: string;
+  token_type: string;
+  refresh_token: string;
+  user: BackendUser;
+}
+
 export const authApi = {
   async signup(email: string, password: string, firstName: string) {
-    const res = await http.post<{ access_token: string; user: BackendUser }>(
-      "/api/auth/signup",
-      { email, password, first_name: firstName }
-    );
-    return { token: res.access_token, user: toUser(res.user) };
+    const res = await http.post<AuthResponse>("/api/auth/signup", {
+      email, password, first_name: firstName,
+    });
+    return {
+      token: res.access_token,
+      user: toUser(res.user),
+      refresh_token: res.refresh_token,
+    };
   },
   async login(email: string, password: string) {
-    const res = await http.post<{ access_token: string; user: BackendUser }>(
-      "/api/auth/login",
-      { email, password }
-    );
-    return { token: res.access_token, user: toUser(res.user) };
+    const res = await http.post<AuthResponse>("/api/auth/login", {
+      email, password,
+    });
+    return {
+      token: res.access_token,
+      user: toUser(res.user),
+      refresh_token: res.refresh_token,
+    };
   },
   async me(): Promise<User> {
     const u = await http.get<BackendUser>("/api/auth/me");
@@ -504,14 +517,46 @@ export const studiesApi = {
     }>("/api/studies/weekly-letter"),
 };
 
+export interface CheckoutSessionResponse {
+  checkout_url: string;
+  session_id: string;
+  pack_id: string;
+}
+
+export interface MockPurchaseResponse {
+  ok: boolean;
+  credits_added: number;
+  new_balance: number;
+  bonus?: number;
+  mock?: boolean;
+  note?: string;
+}
+
+export type PurchaseResponse = CheckoutSessionResponse | MockPurchaseResponse;
+
 export const billingApi = {
-  status: () => http.get<{ tier: string; balance: number; packs: any[] }>("/api/billing/status"),
-  packs: () => http.get<Array<{ id: string; credits: number; price_cents: number; label: string }>>("/api/billing/packs"),
-  purchase: (pack_id: string) =>
-    http.post<{ ok: boolean; credits_added: number; new_balance: number }>(
-      "/api/billing/credits/purchase",
-      { pack_id }
+  status: () =>
+    http.get<{ tier: string; balance: number; packs: any[] }>("/api/billing/status"),
+
+  packs: () =>
+    http.get<Array<{ id: string; credits: number; price_cents: number; label: string }>>(
+      "/api/billing/packs"
     ),
+
+  tiers: () => http.get<Record<string, any>>("/api/billing/tiers"),
+
+  purchase: (pack_id: string) =>
+    http.post<PurchaseResponse>("/api/billing/credits/purchase", { pack_id }),
+
+  ledger: () =>
+    http.get<
+      Array<{
+        delta: number;
+        reason: string;
+        reference_id: string | null;
+        created_at: string;
+      }>
+    >("/api/billing/credits/ledger"),
 };
 
 export const communityApi = {

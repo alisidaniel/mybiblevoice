@@ -69,8 +69,8 @@ export default function CommunityDetail() {
     } catch { /* ignore */ }
   };
 
-  const handleAdd = async (body: string) => {
-    const c = await communityApi.addComment(pick.id, body);
+  const handleAdd = async (body: string, parentId: string | null) => {
+    const c = await communityApi.addComment(pick.id, body, parentId);
     setThread((prev) => [...prev, c as ApiComment]);
   };
 
@@ -174,7 +174,7 @@ export default function CommunityDetail() {
         </div>
       </article>
 
-      <CommentList comments={mappedComments} onAdd={handleAdd} />
+      <CommentList comments={mappedComments} onAdd={(body, parentId) => handleAdd(body, parentId)} />
     </div>
   );
 }

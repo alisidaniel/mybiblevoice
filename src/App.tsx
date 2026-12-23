@@ -24,6 +24,10 @@ import PlanDetail from "./pages/PlanDetail";
 import Community from "./pages/Community";
 import NewPick from "./pages/NewPick";
 import BibleExplorer from "./pages/BibleExplorer";
+import Billing from "./pages/Billing";
+import BillingSuccess from "./pages/BillingSuccess";
+import BillingCancel from "./pages/BillingCancel";
+
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
@@ -98,6 +102,9 @@ export default function App() {
               <Route path="/plans/:id" element={<PlanDetail />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/billing" element={<Billing />} />
+              <Route path="/billing/success" element={<BillingSuccess />} />
+              <Route path="/billing/cancel" element={<BillingCancel />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>

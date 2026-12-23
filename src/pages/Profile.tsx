@@ -241,7 +241,7 @@ export default function Profile() {
             icon="library"
             label="Subscription"
             description="Free plan · Upgrade to Plus for unlimited AI reflections"
-            onClick={() => console.log("subscription")}
+            onClick={() => navigate("/billing")}
           />
           <ActionRow
             icon="arrow-left"
