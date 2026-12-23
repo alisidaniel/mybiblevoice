@@ -502,13 +502,25 @@ export const meApi = {
   },
 };
 
+export interface StudyResponse {
+  id: string;
+  topic: string;
+  content: string;
+  verse_refs: string[];
+  credits_spent: number;
+  from_cache: boolean;
+  depth: string;
+}
+
 export const studiesApi = {
-  quota: () => http.get<{ balance: number; costs: Record<string, number> }>("/api/studies/quota"),
+  quota: () =>
+    http.get<{ balance: number; costs: Record<string, number> }>("/api/studies/quota"),
+
   create: (topic: string, translation = "BSB", depth = "balanced") =>
-    http.post<{
-      id: string; topic: string; content: string; verse_refs: string[];
-      credits_spent: number; from_cache: boolean; depth: string;
-    }>("/api/studies", { topic, translation, depth }),
+    http.post<StudyResponse>("/api/studies", { topic, translation, depth }),
+
+  history: () => http.get<StudyResponse[]>("/api/studies/history"),
+
   weeklyLetter: () =>
     http.post<{
       title: string; body: string; week_start: string; week_end: string;

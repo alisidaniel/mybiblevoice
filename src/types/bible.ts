@@ -8,7 +8,7 @@ export interface Translation {
 
 export interface VerseRef {
   id: string;
-  reference: string; // "Psalm 46:10"
+  reference: string;      // "Psalm 46:10"
   text: string;
   translation: TranslationId;
   book: string;
@@ -19,11 +19,11 @@ export interface VerseRef {
 export interface BibleTopic {
   id: string;
   title: string;
-  summary: string; // free tier — 2-3 sentences
-  aliases: string[]; // search synonyms
+  summary: string;
+  aliases: string[];
   verseCount: number;
-  relatedTopics: string[]; // topic ids
-  verses: VerseRef[]; // free tier — 3-5 key verses
+  relatedTopics: string[];
+  verses: VerseRef[];
   gradientClass: string;
   icon: "flame" | "heart" | "shield" | "star" | "waves" | "crown";
 }
@@ -36,16 +36,16 @@ export interface TopicStudyRequest {
   translation: TranslationId;
 }
 
+/**
+ * Matches the backend's StudyResponse from POST /api/studies
+ * and each item in GET /api/studies/history.
+ */
 export interface TopicStudyResult {
-  topicId: string;
-  focus: StudyFocus;
-  sections: {
-    heading: string;
-    body: string;
-  }[];
-  crossReferences: {
-    reference: string;
-    text: string;
-  }[];
-  generatedAt?: string;
+  id: string;
+  topic: string;          // display title, e.g. "Peace"
+  content: string;        // markdown — render with <Markdown source={content} />
+  verseRefs: string[];    // ["Psalm 46:10", "John 14:27", ...]
+  creditsSpent: number;
+  fromCache: boolean;
+  depth: "quick" | "balanced" | "deep" | string;
 }

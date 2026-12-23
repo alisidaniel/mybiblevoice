@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { bibleTopicService } from "../services/bibleTopicService";
+import { studiesApi } from "../services/endpoints";
 import type {
   BibleTopic,
   TopicStudyResult,
@@ -15,9 +16,9 @@ export function useBibleTopic() {
   const [study, setStudy] = useState<TopicStudyResult | null>(null);
   const [studyLoading, setStudyLoading] = useState(false);
 
+  // Live search as the user types
   useEffect(() => {
     let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     bibleTopicService.search(query).then((r) => {
       if (!cancelled) {
@@ -25,12 +26,42 @@ export function useBibleTopic() {
         setLoading(false);
       }
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [query]);
 
-  const selectTopic = useCallback((topic: BibleTopic) => {
+  // On mount: restore the most recent study so reload lands where you left off
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const history = await studiesApi.history();
+        if (cancelled || history.length === 0) return;
+
+        const latest = history[0];
+        const catalog = await bibleTopicService.search(latest.topic);
+        const match = catalog.find(
+          (t) => t.title.toLowerCase() === latest.topic.toLowerCase()
+        );
+        if (match) {
+          setSelected(match);
+          setStudy({
+            id: latest.id,
+            topic: latest.topic,
+            content: latest.content,
+            verseRefs: latest.verse_refs,
+            creditsSpent: latest.credits_spent,
+            fromCache: latest.from_cache,
+            depth: latest.depth,
+          });
+        }
+      } catch {
+        // No history or endpoint failed — leave the tab in its default state
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const selectTopic = useCallback((topic: BibleTopic | null) => {
     setSelected(topic);
     setStudy(null);
   }, []);

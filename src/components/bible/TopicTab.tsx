@@ -98,7 +98,7 @@ export function TopicTab() {
               {selected.title}
             </h2>
             <div className="text-[11.5px] text-zinc-400">
-              {selected.verseCount} verses across Scripture
+              {study ? `${study.verseRefs.length} verses` : "Tap a study below to explore"}
             </div>
           </div>
         </div>
