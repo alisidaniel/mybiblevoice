@@ -8,4 +8,4 @@ Disallow: /onboarding
 Disallow: /journal
 Disallow: /community/new
 
-Sitemap: https://api.mybiblevoice.app/sitemap.xml
+Sitemap: https://api.mybiblevoice.com/api/sitemap.xml
