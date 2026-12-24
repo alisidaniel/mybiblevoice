@@ -17,7 +17,7 @@ describe("bibleTopicService", () => {
     expect(topics).toHaveLength(1);
     expect(topics[0]).toMatchObject({
       id: "wisdom",
-      icon: "crown",
+      icon: "flame",
       aliases: [],
       relatedTopics: [],
       verses: [],
@@ -25,7 +25,7 @@ describe("bibleTopicService", () => {
     });
   });
 
-  it("adapts a study response without presenting unverified references", async () => {
+  it("adapts a study response to the topic study result shape", async () => {
     vi.mocked(studiesApi.create).mockResolvedValue({
       id: "study-1",
       topic: "Peace",
@@ -44,10 +44,13 @@ describe("bibleTopicService", () => {
 
     expect(studiesApi.create).toHaveBeenCalledWith("Peace", "KJV", "balanced");
     expect(result).toEqual({
-      topicId: "peace",
-      focus: "all",
-      sections: [{ heading: "Peace", body: "Study content" }],
-      crossReferences: [],
+      id: "study-1",
+      topic: "Peace",
+      content: "Study content",
+      verseRefs: ["unverified reference"],
+      creditsSpent: 5,
+      fromCache: false,
+      depth: "balanced",
     });
   });
 

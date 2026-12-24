@@ -186,36 +186,31 @@ export const bibleTopics: BibleTopic[] = [
 // ── Mock "AI" study content — what credits unlock ──────────────────
 export const mockStudyContent: Record<string, TopicStudyResult> = {
   t_anxiety: {
-    topicId: "t_anxiety",
-    focus: "all",
-    sections: [
-      {
-        heading: "Historical & Cultural Context",
-        body:
-          "The Philippian church faced external opposition and internal division. Paul writes from prison — not from comfort — when he commands 'be careful for nothing' (Philippians 4:6). The word 'careful' carries the sense of being pulled in different directions. In a world of Roman patronage and civic pressure, anxiety was a reasonable response. Paul's alternative is not stoicism but prayer: bringing every specific concern before a God who is near.",
-      },
-      {
-        heading: "Connections Across Scripture",
-        body:
-          "Anxiety is not a modern invention. Psalm 55:22 says 'Cast thy burden upon the Lord, and he shall sustain thee.' 1 Peter 5:7 echoes this with a reason: 'for he careth for you.' Jesus in Matthew 6:25-34 reframes worry as a discipleship issue — it assumes a scarcity that contradicts the Father's provision. The thread is consistent: anxiety is met not by willpower but by the practice of casting.",
-      },
-      {
-        heading: "Theological Themes",
-        body:
-          "God's nearness is the antidote to anxiety. The command not to worry is grounded in the character of God, not the capacity of the worrier. Philippians 4:7 promises a peace that 'passeth all understanding' — not the resolution of circumstances, but a guarding of the heart in the midst of them.",
-      },
-      {
-        heading: "Modern Application",
-        body:
-          "For the believer today, Philippians 4:6-7 offers a concrete practice: specific prayer with thanksgiving. Anxiety often runs on vague dread. The antidote is naming the fear before God. This is not a formula for instant calm — it is a habit that reorients the heart over time. Consider journaling one anxiety each morning and praying it specifically.",
-      },
+    id: "mock-anxiety-study",
+    topic: "Anxiety & Worry",
+    content: `### Historical & Cultural Context
+
+The Philippian church faced external opposition and internal division. Paul writes from prison — not from comfort — when he commands "be careful for nothing" (Philippians 4:6). The word "careful" carries the sense of being pulled in different directions. In a world of Roman patronage and civic pressure, anxiety was a reasonable response. Paul's alternative is not stoicism but prayer: bringing every specific concern before a God who is near.
+
+### Connections Across Scripture
+
+Anxiety is not a modern invention. Psalm 55:22 says "Cast thy burden upon the Lord, and he shall sustain thee." 1 Peter 5:7 echoes this with a reason: "for he careth for you." Jesus in Matthew 6:25-34 reframes worry as a discipleship issue — it assumes a scarcity that contradicts the Father's provision. The thread is consistent: anxiety is met not by willpower but by the practice of casting.
+
+### Theological Themes
+
+God's nearness is the antidote to anxiety. The command not to worry is grounded in the character of God, not the capacity of the worrier. Philippians 4:7 promises a peace that "passeth all understanding" — not the resolution of circumstances, but a guarding of the heart in the midst of them.
+
+### Modern Application
+
+For the believer today, Philippians 4:6-7 offers a concrete practice: specific prayer with thanksgiving. Anxiety often runs on vague dread. The antidote is naming the fear before God. This is not a formula for instant calm — it is a habit that reorients the heart over time. Consider journaling one anxiety each morning and praying it specifically.`,
+    verseRefs: [
+      "Psalm 55:22",
+      "Matthew 6:25",
+      "1 Peter 5:7",
+      "Philippians 4:7",
     ],
-    crossReferences: [
-      { reference: "Psalm 55:22", text: "Cast thy burden upon the Lord, and he shall sustain thee." },
-      { reference: "Matthew 6:25", text: "Take no thought for your life, what ye shall eat, or what ye shall drink." },
-      { reference: "1 Peter 5:7", text: "Casting all your care upon him; for he careth for you." },
-      { reference: "Philippians 4:7", text: "And the peace of God, which passeth all understanding, shall keep your hearts and minds." },
-    ],
-    generatedAt: "2026-10-04T10:00:00Z",
+    creditsSpent: 5,
+    fromCache: false,
+    depth: "balanced",
   },
 };

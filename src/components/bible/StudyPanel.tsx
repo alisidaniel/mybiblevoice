@@ -1,4 +1,5 @@
 import { Icon } from "../ui/Icon";
+import { Markdown } from "../studies/Markdown";
 import type { StudyFocus, TopicStudyResult } from "../../types/bible";
 
 interface Props {
@@ -65,49 +66,34 @@ export function StudyPanel({ study, loading, onGenerate }: Props) {
     <article className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
       <div className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
         <Icon name="star" size={12} />
-        AI deep study · {study.focus === "all" ? "Balanced" : study.focus}
+        AI deep study · {study.topic}
       </div>
 
-      <div className="space-y-6">
-        {study.sections.map((s) => (
-          <div key={s.heading}>
-            <h3 className="mb-2 font-serif text-[16px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-              {s.heading}
-            </h3>
-            <p className="text-[13.5px] leading-relaxed text-zinc-600 dark:text-zinc-300">
-              {s.body}
-            </p>
-          </div>
-        ))}
-      </div>
+      <Markdown source={study.content} />
 
-      {study.crossReferences.length > 0 && (
+      {study.verseRefs.length > 0 && (
         <div className="mt-6 border-t border-zinc-100 pt-5 dark:border-zinc-800">
           <div className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-            Cross-references
+            Verses referenced
           </div>
-          <ul className="space-y-2">
-            {study.crossReferences.map((r) => (
-              <li key={r.reference} className="flex gap-2">
-                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-zinc-400" />
-                <div>
-                  <span className="text-[12.5px] font-medium text-zinc-900 dark:text-zinc-100">
-                    {r.reference}
-                  </span>
-                  <span className="ml-2 text-[12.5px] italic text-zinc-500 dark:text-zinc-400">
-                    {r.text}
-                  </span>
-                </div>
-              </li>
+          <div className="flex flex-wrap gap-1.5">
+            {study.verseRefs.map((reference) => (
+              <span
+                key={reference}
+                className="rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11.5px] font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+              >
+                {reference}
+              </span>
             ))}
-          </ul>
+          </div>
         </div>
       )}
 
       <div className="mt-6 flex items-center justify-between border-t border-zinc-100 pt-4 text-[11px] text-zinc-400 dark:border-zinc-800">
-        <span>{study.generatedAt && `Generated ${new Date(study.generatedAt).toLocaleString()}`}</span>
+        <span>{study.verseRefs.length} verses</span>
         <span className="inline-flex items-center gap-1">
-          <Icon name="check" size={11} /> 5 credits used
+          <Icon name="check" size={11} />{" "}
+          {study.creditsSpent > 0 ? `${study.creditsSpent} credits used` : "cached"}
         </span>
       </div>
     </article>
