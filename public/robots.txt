@@ -1,0 +1,11 @@
+    User-agent: *
+Allow: /
+
+Disallow: /billing
+Disallow: /profile
+Disallow: /settings
+Disallow: /onboarding
+Disallow: /journal
+Disallow: /community/new
+
+Sitemap: https://api.mybiblevoice.app/sitemap.xml

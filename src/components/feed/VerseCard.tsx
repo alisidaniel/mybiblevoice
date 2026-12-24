@@ -15,34 +15,36 @@ function shareText(verse: Verse): string {
   const text = typeof verse?.text === "string" ? verse.text.trim() : "";
   const ref = typeof verse?.reference === "string" ? verse.reference.trim() : "";
   const trans = typeof verse?.translation === "string" ? verse.translation.trim() : "";
-  if (!text && !ref) return "MyBibleVoice — verse of the day";
-  return `${text ? `"${text}"` : ""}${ref ? ` — ${ref}` : ""}${trans ? ` (${trans})` : ""}`.trim();
+
+  if (!text && !ref) {
+    return "MyBibleVoice — verse of the day";
+  }
+
+  const quote = text ? `"${text}"` : "";
+  const refPart = ref ? ` — ${ref}` : "";
+  const transPart = trans ? ` (${trans})` : "";
+  return `${quote}${refPart}${transPart}\n\n— MyBibleVoice`.trim();
 }
 
 async function doShare(verse: Verse): Promise<"shared" | "copied" | "failed"> {
   const text = shareText(verse);
   const title = "MyBibleVoice";
 
-  // Detect mobile-ish environments where the native share sheet is useful
-  // (and where the share sheet reliably includes a "Copy" option).
   const isMobile =
     typeof navigator !== "undefined" &&
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-  // On mobile, try native share first — it's the expected UX and has "Copy".
   if (isMobile && typeof navigator !== "undefined" && "share" in navigator) {
     try {
       await navigator.share({ title, text });
       return "shared";
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
-        // User dismissed the sheet — don't treat as success, fall through
-        // to clipboard so they still get the text.
+        // User dismissed — fall through to clipboard
       }
     }
   }
 
-  // Desktop (and mobile fallback): copy to clipboard.
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
@@ -52,7 +54,6 @@ async function doShare(verse: Verse): Promise<"shared" | "copied" | "failed"> {
     }
   }
 
-  // Legacy fallback for non-secure contexts / old browsers.
   try {
     const ta = document.createElement("textarea");
     ta.value = text;
