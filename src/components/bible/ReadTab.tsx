@@ -57,11 +57,11 @@ export function ReadTab() {
           books={books}
           selected={book}
           chapter={chapter}
-          onSelectBook={(b) => {
-            selectBook(b);
+          onSelectBook={selectBook}
+          onSelectChapter={(n) => {
+            goToChapter(n);
             setPickerOpen(false);
           }}
-          onSelectChapter={goToChapter}
         />
       )}
 
