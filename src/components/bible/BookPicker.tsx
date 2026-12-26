@@ -73,14 +73,14 @@ export function BookPicker({
       {/* Chapter picker modal */}
       {modalBook && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-6"
+          className="fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-6"
           onClick={() => setModalBook(null)}
         >
           <div
-            className="flex max-h-[80vh] w-full max-w-md flex-col rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl dark:bg-zinc-900"
+            className="flex max-h-[80vh] w-full max-w-md flex-col rounded-t-2xl bg-white shadow-2xl supports-[height:100dvh]:max-h-[80dvh] sm:rounded-2xl dark:bg-zinc-900"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
+            <div className="flex shrink-0 items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
               <div>
                 <div className="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100">
                   {modalBook.name}
@@ -98,7 +98,7 @@ export function BookPicker({
               </button>
             </div>
 
-            <div className="overflow-y-auto p-5">
+            <div className="min-h-0 overflow-y-auto p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
               <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
                 {Array.from({ length: modalBook.chapters }, (_, i) => i + 1).map(
                   (n) => (
