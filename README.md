@@ -94,6 +94,11 @@ npm run preview
 
 Locally preview the production build.
 
+### Vercel deployment
+
+The Vercel rewrite serves the app for client-side routes, allowing direct links
+and page reloads to work. Redeploy after changing `vercel.json`.
+
 ### Code Quality
 
 ```bash
