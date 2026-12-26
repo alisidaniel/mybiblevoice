@@ -123,7 +123,7 @@ export function VerseCard({
   };
 
   return (
-    <section className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#1A1A1D] via-[#0A0A0A] to-[#050505] p-8 pb-6 text-zinc-50 shadow-2xl sm:p-14 sm:pb-8">
+    <section className="relative w-full min-w-0 overflow-hidden rounded-[20px] bg-gradient-to-br from-[#1A1A1D] via-[#0A0A0A] to-[#050505] p-8 pb-6 text-zinc-50 shadow-2xl sm:p-14 sm:pb-8">
       <div
         aria-hidden
         className="pointer-events-none absolute -left-1/5 -top-1/2 h-[160%] w-4/5 opacity-60"
@@ -146,11 +146,11 @@ export function VerseCard({
         </div>
       </div>
 
-      <p className="relative mb-8 font-serif text-[26px] leading-tight tracking-tight text-zinc-50 sm:text-[34px]">
+      <p className="relative mb-8 font-serif text-[26px] leading-tight tracking-tight text-zinc-50 [overflow-wrap:anywhere] sm:text-[34px]">
         "{renderEmphasis(verse.text, verse.emphasis)}"
       </p>
 
-      <div className="relative mb-8 flex items-center gap-2.5 text-[13px] text-white/55 sm:mb-10">
+      <div className="relative mb-8 flex flex-wrap items-center gap-2.5 text-[13px] text-white/55 [overflow-wrap:anywhere] sm:mb-10">
         <strong className="font-medium text-zinc-50">{verse.reference}</strong>
         <span className="h-[3px] w-[3px] rounded-full bg-white/30" />
         <span>{verse.translation}</span>
