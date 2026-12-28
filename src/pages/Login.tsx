@@ -50,7 +50,10 @@ export default function Login() {
         />
 
         <div className="text-right">
-          <Link to="/forgot-password" className="text-[12px] text-zinc-500 hover:text-zinc-900 hover:underline">
+          <Link
+            to="/forgot-password"
+            className="text-[12px] text-ink-4 transition-colors hover:text-black hover:underline"
+          >
             Forgot password?
           </Link>
         </div>
@@ -64,18 +67,15 @@ export default function Login() {
         <button
           type="submit"
           disabled={loading}
-          className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-[13.5px] font-medium text-zinc-50 transition-opacity hover:opacity-90 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+          className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg bg-gold px-4 py-2.5 text-[13.5px] font-medium text-black shadow-gold transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {loading ? "Signing in…" : "Sign in"}
           {!loading && <Icon name="arrow-right" size={14} />}
         </button>
 
-        <div className="mt-1 text-center text-[12.5px] text-zinc-500 dark:text-zinc-400">
+        <div className="mt-1 text-center text-[12.5px] text-ink-3">
           Don't have an account?{" "}
-          <Link
-            to="/signup"
-            className="font-medium text-zinc-900 hover:underline dark:text-zinc-100"
-          >
+          <Link to="/signup" className="font-medium text-black hover:underline">
             Create one
           </Link>
         </div>
@@ -97,12 +97,12 @@ export function AuthShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid min-h-screen bg-[#FAFAFA] text-zinc-900 lg:grid-cols-2 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="grid min-h-screen bg-paper text-black lg:grid-cols-2 dark:bg-zinc-950 dark:text-zinc-100">
       {/* Left: form */}
       <div className="flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm">
           <Link to="/" className="mb-10 flex items-center gap-2.5">
-            <div className="grid h-7 w-7 place-items-center rounded-[7px] bg-zinc-900 text-[13px] font-bold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
+            <div className="grid h-7 w-7 place-items-center rounded-[7px] bg-gold text-[13px] font-bold text-black shadow-gold">
               M
             </div>
             <span className="text-[15px] font-semibold tracking-tight">
@@ -112,7 +112,7 @@ export function AuthShell({
           <h1 className="mb-1.5 font-serif text-[34px] leading-tight tracking-tight">
             {title}
           </h1>
-          <p className="mb-8 text-[13.5px] text-zinc-500 dark:text-zinc-400">
+          <p className="mb-8 text-[13.5px] text-ink-3 dark:text-zinc-400">
             {subtitle}
           </p>
           {children}
@@ -120,21 +120,36 @@ export function AuthShell({
       </div>
 
       {/* Right: quote panel */}
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-[#1A1A1D] via-[#0A0A0A] to-[#050505] lg:flex lg:items-center lg:justify-center">
+      <div className="relative hidden overflow-hidden bg-black lg:flex lg:items-center lg:justify-center">
+        {/* gold radial glow */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-1/4 -top-1/4 h-[150%] w-3/4 opacity-70"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(229,185,79,0.10) 0%, transparent 60%)",
+          }}
+        />
+        {/* dot grid */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 opacity-50"
           style={{
             backgroundImage:
-              "radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px)",
+              "radial-gradient(rgba(255,255,255,0.025) 1px, transparent 1px)",
             backgroundSize: "3px 3px",
           }}
         />
         <div className="relative z-10 max-w-md px-12 text-center">
-          <p className="font-serif text-[28px] leading-tight tracking-tight text-zinc-50">
+          {/* gold diamond + label */}
+          <span className="mb-8 inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-gold">
+            <span className="h-[5px] w-[5px] rotate-45 rounded-[1px] bg-gold" aria-hidden />
+            From the Word
+          </span>
+          <p className="font-serif text-[30px] leading-tight tracking-tight text-white">
             "Your word is a lamp to my feet and a light to my path."
           </p>
-          <p className="mt-4 text-[12px] font-semibold uppercase tracking-[0.2em] text-white/40">
+          <p className="mt-5 text-[12px] font-semibold uppercase tracking-[0.2em] text-gold">
             Psalm 119:105
           </p>
         </div>
@@ -158,7 +173,7 @@ export function Field({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[11.5px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+      <span className="text-[11.5px] font-semibold uppercase tracking-wider text-ink-4 dark:text-zinc-400">
         {label}
       </span>
       <input
@@ -166,7 +181,7 @@ export function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         autoComplete={autoComplete}
-        className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-[16px] text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+        className="rounded-lg border border-line bg-white px-3.5 py-2.5 text-[16px] text-black placeholder:text-ink-4 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
       />
     </label>
   );
