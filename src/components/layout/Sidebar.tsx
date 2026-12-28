@@ -41,18 +41,28 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void } = {})
           <button
             key={item.path}
             onClick={() => go(item.path)}
-            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13.5px] font-medium transition-all ${
+            className={`relative flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-left text-[13.5px] font-medium transition-all ${
               active
-                ? "border border-zinc-200 bg-white text-zinc-900 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
-                : "border border-transparent text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                ? "border border-line bg-white text-black shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                : "border border-transparent text-ink-2 hover:bg-paper-2 hover:text-black dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
             }`}
           >
+            {active && (
+              <span
+                aria-hidden
+                className="absolute -left-px top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-sm bg-gold"
+              />
+            )}
             <span className="opacity-70">
               <Icon name={item.icon} size={15} />
             </span>
             {item.label}
             {item.showCount && (
-              <span className="ml-auto text-[11px] font-medium text-zinc-400">
+              <span
+                className={`ml-auto text-[11px] font-semibold ${
+                  active ? "text-sage" : "text-ink-4"
+                }`}
+              >
                 {savedVerses.length}
               </span>
             )}
@@ -60,7 +70,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void } = {})
         );
       })}
 
-      <div className="px-2.5 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+      <div className="px-2.5 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-wide text-ink-4">
         Topics
       </div>
 
@@ -68,11 +78,13 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void } = {})
         <button
           key={t.id}
           onClick={() => toggleTopic(t.id)}
-          className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13.5px] text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+          className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13.5px] text-ink-2 transition-colors hover:bg-paper-2 hover:text-black dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
         >
           <span
             className={`h-[5px] w-[5px] rounded-full ${
-              t.active ? "bg-zinc-900 dark:bg-zinc-100" : "bg-zinc-300 dark:bg-zinc-700"
+              t.active
+                ? "bg-gold shadow-[0_0_0_2px_#F4E4B8]"
+                : "bg-line-2 dark:bg-zinc-700"
             }`}
           />
           {t.label}
@@ -80,8 +92,8 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void } = {})
       ))}
 
       <button
-        onClick={() => go("/onboarding")}
-        className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-medium text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+        onClick={() => go("/topics")}
+        className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-medium text-ink-4 transition-colors hover:bg-paper-2 hover:text-black dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
       >
         <Icon name="plus" size={13} />
         Add topic

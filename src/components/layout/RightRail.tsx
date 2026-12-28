@@ -1,51 +1,85 @@
+import { useEffect, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { useApp } from "../../context/AppContext";
 import { CommunityPicks } from "../community/CommunityPicks";
 import { useStreak } from "../../hooks/useStreak";
 import { useT } from "../../i18n/I18nContext";
 import { useReadingProgress } from "../../hooks/useReadingProgress";
+import { bibleApi } from "../../services/endpoints";
+
+/** Book chapter-count lookup: "ROM" -> 16, "JAS" -> 5, etc. */
+function useBookChapterCounts() {
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    let cancelled = false;
+    bibleApi
+      .books("BSB")
+      .then((rows) => {
+        if (cancelled) return;
+        const map: Record<string, number> = {};
+        for (const b of rows) map[b.book_id] = b.chapter_count;
+        setCounts(map);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+  return counts;
+}
 
 export function StreakCard() {
   const streak = useStreak();
   const t = useT();
 
   return (
-    <div className="sticky top-[92px] hidden flex-col gap-3 lg:flex">
-      <div
-        data-tour="streak-card"
-        className="rounded-xl border border-zinc-800 bg-gradient-to-b from-zinc-900 to-black p-4 text-zinc-50"
-      >
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-[10.5px] font-semibold uppercase tracking-widest text-white/45">
-            {t("rail.streak")}
-          </span>
-          <Icon name="flame" size={14} className="text-white/70" />
-        </div>
-        <div className="font-serif text-[38px] leading-none tracking-tight">
-          {streak.count}
-        </div>
-        <div
-          className={`mt-1 text-[11.5px] ${
-            streak.status === "active"
-              ? "text-emerald-300"
-              : streak.status === "at-risk"
-                ? "text-amber-300"
-                : streak.status === "frozen"
-                  ? "text-sky-300"
-                  : streak.status === "broken"
-                    ? "text-rose-300"
-                    : "text-white/50"
-          }`}
-        >
-          {streak.label}
-        </div>
+    <div
+      data-tour="streak-card"
+      className="relative overflow-hidden rounded-[14px] border-2 border-gold bg-white p-4"
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full"
+        style={{ background: "radial-gradient(circle, #F4E4B8 0%, transparent 70%)" }}
+      />
 
-        {streak.longestStreak > 0 && (
-          <div className="mt-4 border-t border-white/[0.08] pt-3 text-[10.5px] text-white/40">
-            Longest: {streak.longestStreak} · Total: {streak.totalActiveDays}
-          </div>
-        )}
+      <div className="relative mb-3 flex items-center justify-between">
+        <span className="text-[10.5px] font-semibold uppercase tracking-widest text-gold-ink">
+          {t("rail.streak")}
+        </span>
+        <Icon name="flame" size={14} className="text-gold" />
       </div>
+
+      <div className="relative font-serif text-[38px] leading-none tracking-tight text-black">
+        {streak.count}
+      </div>
+
+      <div
+        className={`relative mt-1 text-[11.5px] ${
+          streak.status === "active"
+            ? "text-sage"
+            : streak.status === "at-risk"
+              ? "text-amber-600"
+              : streak.status === "frozen"
+                ? "text-sky-600"
+                : streak.status === "broken"
+                  ? "text-rose-600"
+                  : "text-ink-3"
+        }`}
+      >
+        {streak.label}
+      </div>
+
+      {streak.status === "active" && (
+        <div className="relative mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-sage-soft px-2 py-1 text-[10.5px] font-semibold text-sage">
+          <span className="h-[5px] w-[5px] rounded-full bg-sage" />
+          Active today
+        </div>
+      )}
+
+      {streak.longestStreak > 0 && (
+        <div className="relative mt-3 border-t border-line pt-2.5 text-[10.5px] text-ink-4">
+          Longest: {streak.longestStreak} · Total: {streak.totalActiveDays}
+        </div>
+      )}
     </div>
   );
 }
@@ -53,28 +87,51 @@ export function StreakCard() {
 export function RightRailContent({ onNavigate }: { onNavigate?: () => void } = {}) {
   const { topics } = useApp();
   const { items } = useReadingProgress();
+  const chapterCounts = useBookChapterCounts();
+
+  // Collapse reading_progress rows into one entry per book:
+  //   { book_id, book_name, read, total, last_read_at }
+  const bookProgress = (() => {
+    const byBook = new Map<string, { book_id: string; book_name: string; read: number; total: number; last_read_at: string }>();
+    for (const it of items) {
+      const existing = byBook.get(it.book_id);
+      if (existing) {
+        existing.read += 1;
+        if (it.last_read_at > existing.last_read_at) existing.last_read_at = it.last_read_at;
+      } else {
+        byBook.set(it.book_id, {
+          book_id: it.book_id,
+          book_name: it.book_name,
+          read: 1,
+          total: chapterCounts[it.book_id] ?? 0,
+          last_read_at: it.last_read_at,
+        });
+      }
+    }
+    return [...byBook.values()].sort((a, b) =>
+      a.last_read_at < b.last_read_at ? 1 : -1
+    );
+  })();
 
   return (
     <div className="flex flex-col gap-3">
       <StreakCard />
 
-      <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="mb-3 text-[10.5px] font-semibold uppercase tracking-widest text-zinc-400">
+      <div className="rounded-[14px] border border-line bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="mb-3 text-[10.5px] font-semibold uppercase tracking-widest text-ink-4">
           Your topics
         </div>
         {topics.length === 0 ? (
-          <div className="text-[12px] text-zinc-400">
-            No topics yet.
-          </div>
+          <div className="text-[12px] text-ink-4">No topics yet.</div>
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {topics.map((t) => (
               <span
                 key={t.id}
-                className={`rounded-full px-2.5 py-1 text-[11.5px] font-medium ${
+                className={`rounded-full px-2.5 py-1 text-[11.5px] transition-colors ${
                   t.active
-                    ? "bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900"
-                    : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                    ? "bg-gold font-semibold text-black"
+                    : "bg-paper-2 text-ink-2 hover:border hover:border-gold"
                 }`}
               >
                 {t.label}
@@ -84,31 +141,49 @@ export function RightRailContent({ onNavigate }: { onNavigate?: () => void } = {
         )}
       </div>
 
-      <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="mb-3 text-[10.5px] font-semibold uppercase tracking-widest text-zinc-400">
+      <div className="rounded-[14px] border border-line bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="mb-3 text-[10.5px] font-semibold uppercase tracking-widest text-ink-4">
           Continue reading
         </div>
-        {items.length === 0 ? (
-          <div className="text-[12px] text-zinc-400">No reading history yet.</div>
+        {bookProgress.length === 0 ? (
+          <div className="text-[12px] text-ink-4">No reading history yet.</div>
         ) : (
-          items.slice(0, 3).map((item, i) => (
-            <a
-              key={`${item.book_id}-${item.chapter}`}
-              href={`/bible?book=${item.book_id}&chapter=${item.chapter}`}
-              className={`flex cursor-pointer items-center gap-2.5 py-2 text-[13px] text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 ${
-                i < Math.min(items.length, 3) - 1
-                  ? "border-b border-zinc-100 dark:border-zinc-800"
-                  : ""
-              }`}
-            >
-              <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                {item.book_name}
-              </span>
-              <span className="ml-auto text-[11px] tabular-nums text-zinc-400">
-                Chapter {item.chapter}
-              </span>
-            </a>
-          ))
+          bookProgress.slice(0, 3).map((item, i, arr) => {
+            const done = item.total > 0 && item.read >= item.total;
+            const pct = item.total > 0 ? Math.round((item.read / item.total) * 100) : 0;
+            return (
+              <a
+                key={item.book_id}
+                href={`/bible?book=${item.book_id}&chapter=${item.read + 1}`}
+                className={`relative block cursor-pointer py-2 text-[13px] text-ink-2 transition-colors hover:text-black ${
+                  i < arr.length - 1 ? "border-b border-line" : ""
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="font-medium text-black">{item.book_name}</span>
+                  {done ? (
+                    <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-sage">
+                      <Icon name="check" size={10} />
+                      Done
+                    </span>
+                  ) : (
+                    <span className="ml-auto text-[11px] tabular-nums text-ink-4">
+                      {item.read} / {item.total || "?"}
+                    </span>
+                  )}
+                </div>
+                {/* gold progress bar */}
+                {!done && item.total > 0 && (
+                  <div className="mt-1.5 h-[2px] w-full overflow-hidden rounded-full bg-paper-2">
+                    <div
+                      className="h-full rounded-full bg-gold shadow-gold"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                )}
+              </a>
+            );
+          })
         )}
       </div>
 

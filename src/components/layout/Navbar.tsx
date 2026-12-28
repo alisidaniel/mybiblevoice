@@ -10,7 +10,7 @@ import type { User } from "../../types";
 
 const NAV_ITEMS = [
   { path: "/", label: "Today" },
-  { path: "/bible", label: "Bible" },      
+  { path: "/bible", label: "Bible" },
   { path: "/topics", label: "Topics" },
   { path: "/journal", label: "Journal" },
   { path: "/week", label: "Week" },
@@ -41,12 +41,12 @@ export function Navbar({ user, onMenuClick }: NavbarProps) {
     path === "/" ? location.pathname === "/" : location.pathname.startsWith(path);
 
   return (
-    <nav className="sticky top-0 z-50 flex h-16 items-center gap-3 border-b border-zinc-200 bg-[rgba(250,250,250,0.8)] px-4 backdrop-blur-xl sm:gap-8 sm:px-7 dark:border-zinc-800 dark:bg-[rgba(9,9,11,0.75)]">
+    <nav className="sticky top-0 z-50 flex h-16 items-center gap-3 border-b border-line bg-paper/85 px-4 backdrop-blur-xl sm:gap-8 sm:px-7 dark:border-zinc-800 dark:bg-zinc-950/75">
       {/* hamburger — mobile only */}
       <button
         onClick={onMenuClick}
         aria-label="Open menu"
-        className="grid h-9 w-9 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 lg:hidden dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+        className="grid h-9 w-9 place-items-center rounded-lg text-ink-3 transition-colors hover:bg-paper-2 hover:text-black lg:hidden dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
       >
         <svg
           viewBox="0 0 24 24"
@@ -62,11 +62,8 @@ export function Navbar({ user, onMenuClick }: NavbarProps) {
       </button>
 
       {/* logo */}
-      <button
-        onClick={() => navigate("/")}
-        className="flex items-center gap-2.5"
-      >
-        <div className="grid h-7 w-7 place-items-center rounded-[7px] bg-zinc-900 text-[13px] font-bold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
+      <button onClick={() => navigate("/")} className="flex items-center gap-2.5">
+        <div className="grid h-7 w-7 place-items-center rounded-[7px] bg-gold text-[13px] font-bold text-black">
           M
         </div>
         <span className="hidden text-[15px] font-semibold tracking-tight sm:inline dark:text-zinc-100">
@@ -76,19 +73,25 @@ export function Navbar({ user, onMenuClick }: NavbarProps) {
 
       {/* desktop nav */}
       <div className="hidden items-center gap-0.5 md:flex">
-        {NAV_ITEMS.map((item) => (
-          <button
-            key={item.path}
-            onClick={() => navigate(item.path)}
-            className={`rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition-colors ${
-              isActive(item.path)
-                ? "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
-                : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+        {NAV_ITEMS.map((item) => {
+          const active = isActive(item.path);
+          return (
+            <button
+              key={item.path}
+              onClick={() => navigate(item.path)}
+              className={`relative rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition-colors ${
+                active
+                  ? "bg-paper-2 text-black dark:bg-zinc-800 dark:text-zinc-100"
+                  : "text-ink-3 hover:bg-paper-2 hover:text-black dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              }`}
+            >
+              {item.label}
+              {active && (
+                <span className="absolute bottom-[2px] left-1/2 h-0.5 w-3.5 -translate-x-1/2 rounded-sm bg-gold" />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       <div className="ml-auto flex items-center gap-1.5">
@@ -96,9 +99,9 @@ export function Navbar({ user, onMenuClick }: NavbarProps) {
         <button
           onClick={onMenuClick}
           aria-label="Open streak details"
-          className="mr-1 inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[12px] font-medium text-zinc-700 transition-colors hover:border-zinc-400 lg:hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+          className="mr-1 inline-flex items-center gap-1.5 rounded-full border border-gold bg-white px-2.5 py-1 text-[12px] font-medium text-gold-ink transition-colors hover:border-gold lg:hidden dark:bg-zinc-900"
         >
-          <Icon name="flame" size={12} />
+          <Icon name="flame" size={12} className="text-gold" />
           <span className="tabular-nums">{streak.count}</span>
         </button>
 
@@ -113,12 +116,12 @@ export function Navbar({ user, onMenuClick }: NavbarProps) {
             onClick={() => setMenuOpen((v) => !v)}
           />
           {menuOpen && (
-            <div className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
-                <div className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
+            <div className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-xl border border-line bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="border-b border-line px-4 py-3 dark:border-zinc-800">
+                <div className="text-[13px] font-semibold text-black dark:text-zinc-100">
                   {user.firstName} {user.lastName}
                 </div>
-                <div className="text-[11.5px] text-zinc-500 dark:text-zinc-400">
+                <div className="text-[11.5px] text-ink-3 dark:text-zinc-400">
                   {user.email}
                 </div>
               </div>
@@ -146,7 +149,7 @@ export function Navbar({ user, onMenuClick }: NavbarProps) {
                   navigate("/week/letter");
                 }}
               />
-              <div className="border-t border-zinc-100 dark:border-zinc-800">
+              <div className="border-t border-line dark:border-zinc-800">
                 <MenuItem
                   icon="arrow-left"
                   label="Sign out"
@@ -177,9 +180,9 @@ function MenuItem({
   return (
     <button
       onClick={onClick}
-      className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[13px] text-zinc-700 transition-colors hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-800"
+      className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[13px] text-ink-2 transition-colors hover:bg-paper dark:text-zinc-200 dark:hover:bg-zinc-800"
     >
-      <Icon name={icon} size={14} className="text-zinc-400" />
+      <Icon name={icon} size={14} className="text-ink-4" />
       {label}
     </button>
   );

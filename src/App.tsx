@@ -50,8 +50,6 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
 function OnboardingGate() {
   const { hasOnboarded, hydrating } = useApp();
-
-  // Still fetching /api/me/preferences — don't redirect yet.
   if (hydrating) {
     return (
       <div className="grid min-h-screen place-items-center bg-[#FAFAFA] text-zinc-400 dark:bg-zinc-950">
@@ -59,7 +57,6 @@ function OnboardingGate() {
       </div>
     );
   }
-
   if (!hasOnboarded) return <Navigate to="/onboarding" replace />;
   return <AppLayout />;
 }

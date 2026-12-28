@@ -59,7 +59,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user?.id ?? null;
 
-  // We've hydrated data for this exact user id.
+  // Which user id we've hydrated. null = nobody (logged out).
   const [hydratedFor, setHydratedFor] = useState<string | null>(null);
 
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -67,21 +67,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [savedStories, setSavedStories] = useState<string[]>([]);
   const [journal, setJournal] = useState<JournalEntry[]>([]);
   const [preferences, setPreferences] = useState<OnboardingPreferences | null>(null);
-  const [hasOnboarded, setHasOnboarded] = useState(false);
   const [planProgress, setPlanProgress] = useState<PlanProgress[]>([]);
   const [streak, setStreak] = useState<StreakState>(EMPTY_STREAK);
   const [userPicks, setUserPicks] = useState<CommunityPick[]>([]);
 
-  // Derived: still hydrating if we're authed but haven't hydrated THIS user yet.
+  // Still hydrating if auth is loading OR we're authed but haven't hydrated
+  // this exact user yet. This is what gates the onboarding redirect.
   const hydrating = authLoading || (!!userId && hydratedFor !== userId);
+
+  // Onboarded = we have preferences. Derived — no separate state to go stale.
+  const hasOnboarded = preferences !== null;
 
   useEffect(() => {
     if (authLoading) return;
 
     if (!userId) {
-      // Logged out — clear and mark hydrated-for-nobody.
+      // Logged out — clear everything, mark hydrated-for-nobody.
       setTopics([]); setSavedVerses([]); setSavedStories([]);
-      setJournal([]); setPreferences(null); setHasOnboarded(false);
+      setJournal([]); setPreferences(null);
       setPlanProgress([]); setStreak(EMPTY_STREAK); setUserPicks([]);
       setHydratedFor(null);
       return;
@@ -105,8 +108,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSavedVerses(verses);
       setSavedStories(stories);
       setTopics(topics_);
-      setPreferences(prefs);
-      setHasOnboarded(!!prefs);
+      setPreferences(prefs);         // hasOnboarded derives from this
       if (streak_) {
         setStreak({
           count: streak_.current,
@@ -129,7 +131,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         );
       }).catch(() => {});
       setUserPicks(picks);
-      setHydratedFor(userId);        // ← hydration complete for this user
+      setHydratedFor(userId);       // hydration complete for this user
     }).catch(() => {
       if (!cancelled) setHydratedFor(userId);
     });
@@ -202,8 +204,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [bumpStreak]);
 
   const completeOnboarding = useCallback((prefs: OnboardingPreferences) => {
-    setPreferences(prefs);
-    setHasOnboarded(true);
+    setPreferences(prefs);          // hasOnboarded flips true via derivation
     meApi.setPreferences(prefs).then(bumpStreak).catch(() => {});
   }, [bumpStreak]);
 
@@ -259,7 +260,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const resetAll = useCallback(() => {
     setTopics([]); setSavedVerses([]); setSavedStories([]);
-    setJournal([]); setPreferences(null); setHasOnboarded(false);
+    setJournal([]); setPreferences(null);
     setPlanProgress([]); setStreak(EMPTY_STREAK); setUserPicks([]);
   }, []);
 

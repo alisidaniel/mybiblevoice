@@ -8,9 +8,9 @@ import NotFound from "./NotFound";
 import type { ReadingPlan } from "../types/plans";
 
 const GRADIENTS = [
-  "from-[#2A2A2E] to-[#131316]",
-  "from-[#3A3A3E] to-[#1C1C1F]",
-  "from-[#404044] to-[#1F1F22]",
+  "from-[#1E1E1E] to-[#0A0A0A]",
+  "from-[#2E2E2E] to-[#141414]",
+  "from-[#3A3A3A] to-[#1A1A1A]",
 ];
 
 export default function PlanDetail() {
@@ -54,9 +54,9 @@ export default function PlanDetail() {
   if (loading) {
     return (
       <div className="flex flex-col gap-6">
-        <div className="h-64 animate-pulse rounded-2xl bg-zinc-100" />
+        <div className="h-64 animate-pulse rounded-[24px] bg-paper-2" />
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-32 animate-pulse rounded-xl bg-zinc-100" />
+          <div key={i} className="h-32 animate-pulse rounded-[14px] bg-paper-2" />
         ))}
       </div>
     );
@@ -78,7 +78,7 @@ export default function PlanDetail() {
       <div className="flex items-center justify-between">
         <button
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-3 transition-colors hover:text-black dark:text-zinc-400 dark:hover:text-zinc-100"
         >
           <Icon name="arrow-left" size={14} />
           Back
@@ -90,27 +90,33 @@ export default function PlanDetail() {
                 resetPlan(plan.id);
               }
             }}
-            className="text-[12.5px] font-medium text-zinc-400 transition-colors hover:text-red-600"
+            className="text-[12.5px] font-medium text-ink-4 transition-colors hover:text-red-600"
           >
             Reset
           </button>
         )}
       </div>
 
+      {/* Hero */}
       <div
-        className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${plan.gradientClass} p-8 text-zinc-50 sm:p-10`}
+        className={`relative overflow-hidden rounded-[24px] bg-gradient-to-br ${plan.gradientClass} p-8 text-white sm:p-10`}
       >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-1/5 -top-1/2 h-[160%] w-4/5 opacity-60"
+          style={{ background: "radial-gradient(circle, rgba(229,185,79,0.08) 0%, transparent 60%)" }}
+        />
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 opacity-60"
           style={{
-            backgroundImage:
-              "radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px)",
+            backgroundImage: "radial-gradient(rgba(255,255,255,0.02) 1px, transparent 1px)",
             backgroundSize: "3px 3px",
           }}
         />
         <div className="relative">
-          <span className="mb-3 inline-block text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/45">
+          <span className="mb-3 inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-gold">
+            <span className="h-[5px] w-[5px] rotate-45 rounded-[1px] bg-gold" aria-hidden />
             {plan.durationDays}-day plan · {plan.theme}
           </span>
           <h1 className="mb-3 font-serif text-[32px] leading-tight tracking-tight sm:text-[36px]">
@@ -123,15 +129,16 @@ export default function PlanDetail() {
           {!progress ? (
             <button
               onClick={() => startPlan(plan.id)}
-              className="mt-6 rounded-lg bg-zinc-50 px-5 py-2.5 text-[13.5px] font-medium text-zinc-900 transition-opacity hover:opacity-90"
+              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-gold px-5 py-2.5 text-[13.5px] font-medium text-black transition-opacity hover:opacity-90"
             >
               Start this plan
+              <Icon name="arrow-right" size={14} />
             </button>
           ) : (
             <div className="mt-6">
               <div className="mb-2 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-white/15">
                 <div
-                  className="h-full rounded-full bg-zinc-50 transition-all"
+                  className="h-full rounded-full bg-gold shadow-gold-lg transition-all"
                   style={{ width: `${pct}%` }}
                 />
               </div>
@@ -144,55 +151,65 @@ export default function PlanDetail() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
+      {/* Days */}
+      <div className="flex flex-col gap-2.5">
         {plan.days.map((d) => {
           const done = completed.includes(d.day);
           const isNext = nextDay === d.day;
           return (
             <article
               key={d.day}
-              className={`rounded-xl border bg-white p-5 transition-all dark:bg-zinc-900 ${
+              className={`relative overflow-hidden rounded-[14px] border bg-white p-5 transition-all dark:bg-zinc-900 ${
                 done
-                  ? "border-zinc-200 opacity-70 dark:border-zinc-800"
+                  ? "border-line opacity-80"
                   : isNext
-                    ? "border-zinc-900 shadow-md dark:border-zinc-100"
-                    : "border-zinc-200 dark:border-zinc-800"
+                    ? "border-gold shadow-gold"
+                    : "border-line"
               }`}
             >
+              {isNext && (
+                <span
+                  aria-hidden
+                  className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-gold to-gold-soft"
+                />
+              )}
+
               <div className="mb-3 flex items-start gap-4">
                 <div
-                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[13px] font-semibold ${
-                    done || isNext
-                      ? "bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900"
-                      : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
+                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold ${
+                    done
+                      ? "bg-sage-soft text-sage"
+                      : isNext
+                        ? "bg-gold text-black"
+                        : "bg-paper-2 text-ink-3"
                   }`}
                 >
                   {done ? <Icon name="check" size={14} /> : d.day}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="mb-0.5 flex items-center gap-2">
-                    <span className="text-[14px] font-semibold text-zinc-900 dark:text-zinc-100">
+                  <div className="mb-0.5 flex flex-wrap items-center gap-2">
+                    <span className="text-[14px] font-semibold text-black dark:text-zinc-100">
                       {d.title}
                     </span>
                     {isNext && (
-                      <span className="rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
+                      <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-black">
                         Up next
                       </span>
                     )}
                   </div>
-                  <div className="text-[12px] text-zinc-500 dark:text-zinc-400">
+                  <div className="text-[12px] text-ink-3 dark:text-zinc-400">
                     {d.reference}
                   </div>
                 </div>
               </div>
 
               {d.verse && (
-                <p className="mb-3 border-l-2 border-zinc-200 pl-3 font-serif text-[15px] italic leading-snug text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
+                <p className="mb-3 border-l-2 border-gold pl-3 font-serif text-[15px] italic leading-snug text-ink-2 dark:text-zinc-300">
                   "{d.verse}"
                 </p>
               )}
 
-              <p className="mb-4 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+              <p className="mb-4 text-[13px] leading-relaxed text-ink-2 dark:text-zinc-400">
                 {d.reflection}
               </p>
 
@@ -207,7 +224,7 @@ export default function PlanDetail() {
                 {!done && progress && (
                   <button
                     onClick={() => completePlanDay(plan.id, d.day)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-[12.5px] font-medium text-zinc-600 transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:border-gold hover:text-black dark:bg-zinc-900 dark:text-zinc-300"
                   >
                     <Icon name="check" size={12} />
                     Mark complete
@@ -216,9 +233,9 @@ export default function PlanDetail() {
                 {done && (
                   <button
                     onClick={() => completePlanDay(plan.id, d.day)}
-                    className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-zinc-400"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-gold px-3 py-1.5 text-[12px] font-medium text-black"
                   >
-                    <Icon name="check" size={11} />
+                    <Icon name="check" size={12} />
                     Completed
                   </button>
                 )}

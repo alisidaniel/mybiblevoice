@@ -16,45 +16,30 @@ function shareText(verse: Verse): string {
   const text = typeof verse?.text === "string" ? verse.text.trim() : "";
   const ref = typeof verse?.reference === "string" ? verse.reference.trim() : "";
   const trans = typeof verse?.translation === "string" ? verse.translation.trim() : "";
-
-  if (!text && !ref) {
-    return "MyBibleVoice — verse of the day";
-  }
-
-  const quote = text ? `"${text}"` : "";
-  const refPart = ref ? ` — ${ref}` : "";
-  const transPart = trans ? ` (${trans})` : "";
-  return `${quote}${refPart}${transPart}\n\n— MyBibleVoice`.trim();
+  if (!text && !ref) return "MyBibleVoice — verse of the day";
+  return `${text ? `"${text}"` : ""}${ref ? ` — ${ref}` : ""}${trans ? ` (${trans})` : ""}\n\n— MyBibleVoice`.trim();
 }
 
 async function doShare(verse: Verse): Promise<"shared" | "copied" | "failed"> {
   const text = shareText(verse);
   const title = "MyBibleVoice";
-
   const isMobile =
-    typeof navigator !== "undefined" &&
-    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
   if (isMobile && typeof navigator !== "undefined" && "share" in navigator) {
     try {
       await navigator.share({ title, text });
       return "shared";
     } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        // User dismissed — fall through to clipboard
-      }
+      if (err instanceof DOMException && err.name === "AbortError") {}
     }
   }
-
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
       return "copied";
-    } catch {
-      /* fall through to legacy */
-    }
+    } catch {}
   }
-
   try {
     const ta = document.createElement("textarea");
     ta.value = text;
@@ -84,9 +69,7 @@ export function VerseCard({
 
   useEffect(() => {
     return () => {
-      if (typeof window !== "undefined" && window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-      }
+      if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
     };
   }, []);
 
@@ -125,36 +108,44 @@ export function VerseCard({
   };
 
   return (
-    <section className="relative w-full min-w-0 overflow-hidden rounded-[20px] bg-gradient-to-br from-[#1A1A1D] via-[#0A0A0A] to-[#050505] p-8 pb-6 text-zinc-50 shadow-2xl sm:p-14 sm:pb-8">
+    <section className="relative w-full min-w-0 overflow-hidden rounded-[24px] bg-black p-8 pb-6 text-white shadow-2xl sm:p-14 sm:pb-8">
+      {/* gold glow */}
       <div
         aria-hidden
         className="pointer-events-none absolute -left-1/5 -top-1/2 h-[160%] w-4/5 opacity-60"
-        style={{ background: "radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 60%)" }}
+        style={{ background: "radial-gradient(circle, rgba(229,185,79,0.08) 0%, transparent 60%)" }}
       />
+      {/* dot grain */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-60"
-        style={{ backgroundImage: "radial-gradient(rgba(255,255,255,0.025) 1px, transparent 1px)", backgroundSize: "3px 3px" }}
+        style={{ backgroundImage: "radial-gradient(rgba(255,255,255,0.02) 1px, transparent 1px)", backgroundSize: "3px 3px" }}
       />
 
       <div className="relative mb-10 flex items-center justify-between">
-        <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/45">
+        <span className="inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-gold">
+          <span className="h-[5px] w-[5px] rotate-45 rounded-[1px] bg-gold" aria-hidden />
           Verse of the Day
         </span>
         <div className="flex gap-1">
           {Array.from({ length: 5 }).map((_, i) => (
-            <span key={i} className={`h-[3px] w-4 rounded-sm ${i < verse.position ? "bg-white/70" : "bg-white/15"}`} />
+            <span
+              key={i}
+              className={`h-[3px] w-4 rounded-sm ${
+                i < verse.position ? "bg-gold shadow-gold-lg" : "bg-white/15"
+              }`}
+            />
           ))}
         </div>
       </div>
 
-      <p className="relative mb-8 font-serif text-[26px] leading-tight tracking-tight text-zinc-50 [overflow-wrap:anywhere] sm:text-[34px]">
+      <p className="relative mb-8 font-serif text-[26px] leading-tight tracking-tight text-white [overflow-wrap:anywhere] sm:text-[34px]">
         "{renderEmphasis(verse.text, verse.emphasis)}"
       </p>
 
       <div className="relative mb-8 flex flex-wrap items-center gap-2.5 text-[13px] text-white/55 [overflow-wrap:anywhere] sm:mb-10">
-        <strong className="font-medium text-zinc-50">{verse.reference}</strong>
-        <span className="h-[3px] w-[3px] rounded-full bg-white/30" />
+        <strong className="font-medium text-white">{verse.reference}</strong>
+        <span className="h-[3px] w-[3px] rounded-full bg-gold" />
         <span>{verse.translation}</span>
       </div>
 
@@ -165,9 +156,7 @@ export function VerseCard({
           onClick={handleListen}
           active={speaking}
         />
-        {!publicMode && (
-          <Reaction icon="heart" label="Amen" onClick={onAmen} active={amenActive} />
-        )}
+        {!publicMode && <Reaction icon="heart" label="Amen" onClick={onAmen} active={amenActive} />}
         {!publicMode && (
           <Reaction
             icon="bookmark"
@@ -189,7 +178,7 @@ function renderEmphasis(text: string, emphasis?: string) {
   return (
     <>
       {parts[0]}
-      <em className="italic text-white/75">{emphasis}</em>
+      <em className="italic text-gold">{emphasis}</em>
       {parts.slice(1).join(emphasis)}
     </>
   );
@@ -208,8 +197,8 @@ function Reaction({ icon, label, active, onClick }: ReactionProps) {
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-all ${
         active
-          ? "border-zinc-50 bg-zinc-50 text-zinc-900"
-          : "border-white/[0.06] bg-white/5 text-white/65 hover:border-white/[0.12] hover:bg-white/10 hover:text-zinc-50"
+          ? "border-gold bg-gold text-black shadow-gold-lg"
+          : "border-white/[0.08] bg-white/5 text-white/65 hover:border-white/[0.18] hover:bg-white/10 hover:text-white"
       }`}
     >
       <Icon name={icon} size={13} />

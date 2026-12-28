@@ -18,7 +18,7 @@ import type { Story } from "../types";
 
 function VerseSkeleton() {
   return (
-    <div className="animate-pulse rounded-[20px] bg-gradient-to-br from-[#1A1A1D] to-[#050505] p-14 pb-8">
+    <div className="animate-pulse rounded-[24px] bg-black p-14 pb-8">
       <div className="mb-10 h-3 w-32 rounded bg-white/10" />
       <div className="mb-3 h-8 w-4/5 rounded bg-white/10" />
       <div className="mb-8 h-8 w-3/5 rounded bg-white/10" />
@@ -91,18 +91,10 @@ export default function DailyFeed() {
     if (!data || !isAuthenticated) return;
     if (saved) {
       unsaveVerse(data.verse.id);
-      setToast({
-        id: `t_${Date.now()}`,
-        title: "Removed",
-        body: "Verse removed from your saved list.",
-      });
+      setToast({ id: `t_${Date.now()}`, title: "Removed", body: "Verse removed from your saved list." });
     } else {
       saveVerse(data.verse);
-      setToast({
-        id: `t_${Date.now()}`,
-        title: "Saved",
-        body: "Verse added to your collection.",
-      });
+      setToast({ id: `t_${Date.now()}`, title: "Saved", body: "Verse added to your collection." });
     }
   };
 
@@ -112,11 +104,8 @@ export default function DailyFeed() {
     const next = !markedRead;
     setMarkedRead(next);
     try {
-      if (next) {
-        await verseApi.markRead(translation, today);
-      } else {
-        await verseApi.unmarkRead(today);
-      }
+      if (next) await verseApi.markRead(translation, today);
+      else await verseApi.unmarkRead(today);
     } catch {
       setMarkedRead(!next);
     }
@@ -132,72 +121,63 @@ export default function DailyFeed() {
     }
   };
 
-  // ─── Public landing (logged-out visitors) ───────────────────────────
+  // ─── Public landing ─────────────────────────────────────────────────
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-[#FAFAFA] dark:bg-zinc-950">
+      <div className="min-h-screen bg-paper dark:bg-zinc-950">
         <div className="mx-auto max-w-[640px] px-5 py-10 sm:py-16">
           <div className="mb-10 flex items-center gap-2.5">
-            <div className="grid h-7 w-7 place-items-center rounded-[7px] bg-zinc-900 text-[13px] font-bold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
+            <div className="grid h-7 w-7 place-items-center rounded-[7px] bg-gold text-[13px] font-bold text-black">
               M
             </div>
-            <span className="text-[15px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+            <span className="text-[15px] font-semibold tracking-tight text-black dark:text-zinc-100">
               MyBibleVoice
             </span>
             <div className="ml-auto flex gap-2">
-              <Link
-                to="/login"
-                className="rounded-lg px-3 py-1.5 text-[13px] font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-              >
+              <Link to="/login" className="rounded-lg px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:text-black">
                 Sign in
               </Link>
-              <Link
-                to="/signup"
-                className="rounded-lg bg-zinc-900 px-3 py-1.5 text-[13px] font-medium text-zinc-50 hover:opacity-90 dark:bg-zinc-100 dark:text-zinc-900"
-              >
+              <Link to="/signup" className="rounded-lg bg-black px-3 py-1.5 text-[13px] font-medium text-white hover:opacity-90">
                 Get started
               </Link>
             </div>
           </div>
 
           <div className="mb-8">
-            <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+            <div className="mb-3 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-ink">
+              <span className="h-[5px] w-[5px] rotate-45 rounded-[1px] bg-gold" aria-hidden />
               Verse of the day · {formatLongDate(new Date())}
             </div>
             {loading && <VerseSkeleton />}
             {!loading && data && (
-              <VerseCard
-                verse={data.verse}
-                publicMode
-                onShare={handleShare}
-              />
+              <VerseCard verse={data.verse} publicMode onShare={handleShare} />
             )}
             {!loading && error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-[13.5px] text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+              <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-[13.5px] text-red-700">
                 {error}
               </div>
             )}
           </div>
 
-          <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <h2 className="mb-2 font-serif text-[22px] leading-tight tracking-tight text-zinc-900 dark:text-zinc-100">
+          <div className="rounded-2xl border border-line bg-white p-6 shadow-sm">
+            <h2 className="mb-2 font-serif text-[22px] leading-tight tracking-tight text-black">
               Make this a daily habit
             </h2>
-            <p className="mb-5 text-[14px] leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Create a free account to save verses, track your streak, get AI-powered
-              studies on any topic, and walk through guided reading plans.
+            <p className="mb-5 text-[14px] leading-relaxed text-ink-2">
+              Create a free account to save verses, track your streak, get studies
+              on any topic, and walk through guided reading plans.
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Link
                 to="/signup"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-900 px-5 py-2.5 text-[13.5px] font-medium text-zinc-50 transition-opacity hover:opacity-90 dark:bg-zinc-100 dark:text-zinc-900"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-black px-5 py-2.5 text-[13.5px] font-medium text-white transition-opacity hover:opacity-90"
               >
                 Create a free account
                 <Icon name="arrow-right" size={14} />
               </Link>
               <Link
                 to="/login"
-                className="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white px-5 py-2.5 text-[13.5px] font-medium text-zinc-700 transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                className="inline-flex items-center justify-center rounded-lg border border-line bg-white px-5 py-2.5 text-[13.5px] font-medium text-ink-2 transition-colors hover:border-gold"
               >
                 I already have an account
               </Link>
@@ -210,16 +190,9 @@ export default function DailyFeed() {
               { title: "Bible studies", body: "Explore any theme through Scripture — context, cross-references, application." },
               { title: "Reading plans", body: "Guided journeys through the Psalms, peace, grace, and more." },
             ].map((f) => (
-              <div
-                key={f.title}
-                className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
-              >
-                <div className="mb-1 text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
-                  {f.title}
-                </div>
-                <div className="text-[12.5px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-                  {f.body}
-                </div>
+              <div key={f.title} className="rounded-xl border border-line bg-white p-4">
+                <div className="mb-1 text-[13px] font-semibold text-black">{f.title}</div>
+                <div className="text-[12.5px] leading-relaxed text-ink-3">{f.body}</div>
               </div>
             ))}
           </div>
@@ -242,7 +215,7 @@ export default function DailyFeed() {
       {loading && <VerseSkeleton />}
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-[13.5px] text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-[13.5px] text-red-700">
           {error} — showing cached content.
         </div>
       )}
@@ -265,8 +238,8 @@ export default function DailyFeed() {
               onClick={handleToggleRead}
               className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-[12.5px] font-medium transition-colors ${
                 markedRead
-                  ? "border-zinc-900 bg-zinc-900 text-zinc-50 hover:opacity-80"
-                  : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+                  ? "border-gold bg-gold text-black hover:opacity-90"
+                  : "border-line bg-white text-ink-2 hover:border-gold"
               }`}
             >
               {markedRead && <Icon name="check" size={13} />}
@@ -277,17 +250,17 @@ export default function DailyFeed() {
           <button
             data-tour="ask-ai"
             onClick={() => setChatOpen(true)}
-            className="group flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-5 py-4 text-left shadow-sm transition-all hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900"
+            className="group flex items-center justify-between rounded-[14px] border border-line bg-white px-5 py-4 text-left shadow-sm transition-all hover:border-gold"
           >
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center rounded-lg bg-zinc-900 text-[11px] font-bold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
+              <span className="grid h-9 w-9 place-items-center rounded-lg bg-black text-[11px] font-bold text-white">
                 AI
               </span>
               <div>
-                <div className="text-[13.5px] font-semibold text-zinc-900 dark:text-zinc-100">
+                <div className="text-[13.5px] font-semibold text-black">
                   Ask about this verse
                 </div>
-                <div className="text-[12px] text-zinc-500 dark:text-zinc-400">
+                <div className="text-[12px] text-ink-3">
                   Context, meaning, application — on demand.
                 </div>
               </div>
@@ -295,7 +268,7 @@ export default function DailyFeed() {
             <Icon
               name="arrow-right"
               size={16}
-              className="text-zinc-400 transition-transform group-hover:translate-x-0.5"
+              className="text-ink-4 transition-transform group-hover:translate-x-0.5"
             />
           </button>
 

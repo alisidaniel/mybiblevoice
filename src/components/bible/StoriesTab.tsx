@@ -1,4 +1,3 @@
-// src/components/bible/StoriesTab.tsx
 import { useEffect, useMemo, useState } from "react";
 import { StoryCard } from "../stories/StoryCard";
 import { Badge } from "../ui/Badge";
@@ -41,8 +40,10 @@ export function StoriesTab() {
     <div className="flex flex-col gap-6">
       <SemanticSearch />
 
+      {/* Testament filter */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-4">
+          <span className="h-3.5 w-1 rounded-sm bg-gold" aria-hidden />
           Testament
         </span>
         <div className="flex gap-1.5">
@@ -54,8 +55,10 @@ export function StoriesTab() {
         </div>
       </div>
 
+      {/* Theme filter */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-4">
+          <span className="h-3.5 w-1 rounded-sm bg-gold" aria-hidden />
           Theme
         </span>
         <div className="flex flex-wrap gap-1.5">
@@ -73,12 +76,12 @@ export function StoriesTab() {
       {loading ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-56 animate-pulse rounded-xl bg-zinc-100" />
+            <div key={i} className="h-56 animate-pulse rounded-[14px] bg-paper-2" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-300 p-12 text-center text-[13.5px] text-zinc-400 dark:border-zinc-800">
-          No stories match these filters.
+        <div className="rounded-[14px] border border-dashed border-line p-12 text-center">
+          <p className="text-[13.5px] text-ink-4">No stories match these filters.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

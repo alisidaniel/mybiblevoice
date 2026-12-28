@@ -17,7 +17,7 @@ export function AppLayout() {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="min-h-screen bg-paper text-ink dark:bg-zinc-950 dark:text-zinc-100">
       <Navbar user={user} onMenuClick={() => setDrawerOpen(true)} />
 
       <div className="mx-auto grid max-w-[1360px] grid-cols-1 items-start gap-8 px-4 pb-24 pt-7 sm:px-7 lg:grid-cols-[220px_1fr_300px] lg:pb-20">
