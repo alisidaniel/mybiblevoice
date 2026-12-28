@@ -49,6 +49,12 @@ export default function Login() {
           autoComplete="current-password"
         />
 
+        <div className="text-right">
+          <Link to="/forgot-password" className="text-[12px] text-zinc-500 hover:text-zinc-900 hover:underline">
+            Forgot password?
+          </Link>
+        </div>
+
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12.5px] text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
             {error}
@@ -72,11 +78,6 @@ export default function Login() {
           >
             Create one
           </Link>
-        </div>
-
-        <div className="mt-2 rounded-lg border border-dashed border-zinc-300 p-3 text-[11.5px] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-          <strong className="font-semibold">Demo mode:</strong> any email and a
-          password of 4+ characters works. Defaults are pre-filled.
         </div>
       </form>
     </AuthShell>
