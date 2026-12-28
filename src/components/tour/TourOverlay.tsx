@@ -103,7 +103,7 @@ export function TourOverlay({
   };
 
   // tooltip placement
-  const tooltipW = 320;
+  const tooltipW = Math.min(320, window.innerWidth - 24);
   const gap = 14;
   const placement = step.placement ?? "bottom";
   let tooltipTop = cutout.top + cutout.height + gap;

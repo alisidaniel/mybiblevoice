@@ -6,8 +6,8 @@ interface GreetingProps {
   
   export function Greeting({ firstName, date, subtitle }: GreetingProps) {
     return (
-      <div className="flex items-end justify-between px-0.5 pb-1 pt-2">
-        <div>
+      <div className="flex flex-col items-start gap-2 px-0.5 pb-1 pt-2 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
           <h1 className="font-serif text-[30px] leading-none tracking-tight text-zinc-900">
             Good morning, {firstName}
           </h1>

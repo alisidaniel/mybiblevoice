@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { AppProvider, useApp } from "./context/AppContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { AppLayout } from "./components/layout/AppLayout";
@@ -64,6 +64,20 @@ function OnboardingGate() {
   return <AppLayout />;
 }
 
+function HomeLayout() {
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#FAFAFA] text-zinc-400 dark:bg-zinc-950">
+        Loading…
+      </div>
+    );
+  }
+
+  return isAuthenticated ? <AppLayout /> : <Outlet />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -80,7 +94,9 @@ export default function App() {
                 CTA for logged-out visitors, and the full feed for logged-in
                 users. Sits outside RequireAuth so crawlers and logged-out
                 visitors can see the daily verse. */}
-            <Route path="/" element={<DailyFeed />} />
+            <Route element={<HomeLayout />}>
+              <Route index element={<DailyFeed />} />
+            </Route>
 
             {/* ─── Onboarding — auth required, no app shell ──────── */}
             <Route
