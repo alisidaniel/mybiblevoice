@@ -55,7 +55,7 @@ export default function ResetPassword() {
           onChange={(e) => setPassword(e.target.value)}
           placeholder="New password"
           required
-          className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-[14px] focus:border-zinc-400 focus:outline-none"
+          className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-[16px] focus:border-zinc-400 focus:outline-none"
         />
         <input
           type="password"
@@ -63,7 +63,7 @@ export default function ResetPassword() {
           onChange={(e) => setConfirm(e.target.value)}
           placeholder="Confirm password"
           required
-          className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-[14px] focus:border-zinc-400 focus:outline-none"
+          className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-[16px] focus:border-zinc-400 focus:outline-none"
         />
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12.5px] text-red-700">

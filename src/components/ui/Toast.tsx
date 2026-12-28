@@ -23,7 +23,7 @@ export function Toast({ toast, onClose, duration = 4000 }: ToastProps) {
   if (!toast) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-[200] w-[340px] animate-in fade-in slide-in-from-bottom-2">
+    <div className="fixed bottom-6 right-4 z-[200] w-[calc(100%-2rem)] max-w-[340px] animate-in fade-in slide-in-from-bottom-2 sm:right-6">
       <div className="flex items-start gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
         <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
           <Icon name="bell" size={14} />

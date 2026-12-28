@@ -47,7 +47,7 @@ export default function ForgotPassword() {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
           required
-          className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-[14px] focus:border-zinc-400 focus:outline-none"
+          className="rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-[16px] focus:border-zinc-400 focus:outline-none"
         />
         <button
           type="submit"

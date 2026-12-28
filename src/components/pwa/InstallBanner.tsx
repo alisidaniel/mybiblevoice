@@ -18,7 +18,7 @@ export function InstallBanner() {
   };
 
   return (
-    <div className="fixed bottom-6 left-1/2 z-[120] w-[360px] -translate-x-1/2">
+    <div className="fixed bottom-6 left-1/2 z-[120] w-[calc(100%-2rem)] max-w-[360px] -translate-x-1/2">
       <div className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-zinc-900 text-[14px] font-bold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
           M
