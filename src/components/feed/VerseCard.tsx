@@ -6,6 +6,7 @@ interface VerseCardProps {
   verse: Verse;
   amenActive?: boolean;
   savedActive?: boolean;
+  publicMode?: boolean;
   onAmen?: () => void;
   onSave?: () => void;
   onShare?: (result: "shared" | "copied" | "failed") => void;
@@ -73,6 +74,7 @@ export function VerseCard({
   verse,
   amenActive,
   savedActive,
+  publicMode,
   onAmen,
   onSave,
   onShare,
@@ -157,9 +159,23 @@ export function VerseCard({
       </div>
 
       <div className="relative flex flex-wrap gap-1.5 border-t border-white/[0.08] pt-6">
-        <Reaction icon={speaking ? "pause" : "play"} label={speaking ? "Stop" : "Listen"} onClick={handleListen} active={speaking} />
-        <Reaction icon="heart" label="Amen" onClick={onAmen} active={amenActive} />
-        <Reaction icon="bookmark" label={savedActive ? "Saved" : "Save"} onClick={onSave} active={savedActive} />
+        <Reaction
+          icon={speaking ? "pause" : "play"}
+          label={speaking ? "Stop" : "Listen"}
+          onClick={handleListen}
+          active={speaking}
+        />
+        {!publicMode && (
+          <Reaction icon="heart" label="Amen" onClick={onAmen} active={amenActive} />
+        )}
+        {!publicMode && (
+          <Reaction
+            icon="bookmark"
+            label={savedActive ? "Saved" : "Save"}
+            onClick={onSave}
+            active={savedActive}
+          />
+        )}
         <Reaction icon="share" label="Share" onClick={handleShare} />
       </div>
     </section>

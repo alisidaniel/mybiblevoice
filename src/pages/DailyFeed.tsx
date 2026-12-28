@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useApp } from "../context/AppContext";
+import { useAuth } from "../context/AuthContext";
 import { Greeting } from "../components/feed/Greeting";
 import { VerseCard } from "../components/feed/VerseCard";
 import { WhyCard } from "../components/feed/WhyCard";
@@ -34,6 +36,7 @@ export default function DailyFeed() {
     unsaveVerse,
     recordActivity,
   } = useApp();
+  const { isAuthenticated } = useAuth();
   const { data, loading, error } = useVerse();
   const [amenActive, setAmenActive] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -46,12 +49,13 @@ export default function DailyFeed() {
   const translation = preferences?.translation ?? "BSB";
 
   useEffect(() => {
-    if (!loading && data) {
+    if (isAuthenticated && !loading && data) {
       recordActivity();
     }
-  }, [loading, data, recordActivity]);
+  }, [isAuthenticated, loading, data, recordActivity]);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     let cancelled = false;
     storiesApi
       .list({ testament: "NT" })
@@ -64,16 +68,16 @@ export default function DailyFeed() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isAuthenticated]);
 
-  // Check whether today's verse is already marked read
   useEffect(() => {
+    if (!isAuthenticated) return;
     let cancelled = false;
     verseApi
       .week(translation)
       .then((rows) => {
         if (cancelled) return;
-        const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD local
+        const today = new Date().toLocaleDateString("en-CA");
         const todayRow = rows.find((r) => r.day === today);
         if (todayRow) setMarkedRead(todayRow.completed);
       })
@@ -81,10 +85,10 @@ export default function DailyFeed() {
     return () => {
       cancelled = true;
     };
-  }, [translation]);
+  }, [isAuthenticated, translation]);
 
   const handleSave = () => {
-    if (!data) return;
+    if (!data || !isAuthenticated) return;
     if (saved) {
       unsaveVerse(data.verse.id);
       setToast({
@@ -103,9 +107,10 @@ export default function DailyFeed() {
   };
 
   const handleToggleRead = async () => {
+    if (!isAuthenticated) return;
     const today = new Date().toLocaleDateString("en-CA");
     const next = !markedRead;
-    setMarkedRead(next); // optimistic
+    setMarkedRead(next);
     try {
       if (next) {
         await verseApi.markRead(translation, today);
@@ -113,10 +118,119 @@ export default function DailyFeed() {
         await verseApi.unmarkRead(today);
       }
     } catch {
-      setMarkedRead(!next); // revert
+      setMarkedRead(!next);
     }
   };
 
+  const handleShare = (result: "shared" | "copied" | "failed") => {
+    if (result === "shared") {
+      setToast({ id: `t_${Date.now()}`, title: "Shared", body: "Verse shared." });
+    } else if (result === "copied") {
+      setToast({ id: `t_${Date.now()}`, title: "Copied", body: "Verse copied to clipboard." });
+    } else {
+      setToast({ id: `t_${Date.now()}`, title: "Couldn't share", body: "Copy failed. Try selecting the text manually." });
+    }
+  };
+
+  // ─── Public landing (logged-out visitors) ───────────────────────────
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-[#FAFAFA] dark:bg-zinc-950">
+        <div className="mx-auto max-w-[640px] px-5 py-10 sm:py-16">
+          <div className="mb-10 flex items-center gap-2.5">
+            <div className="grid h-7 w-7 place-items-center rounded-[7px] bg-zinc-900 text-[13px] font-bold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
+              M
+            </div>
+            <span className="text-[15px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+              MyBibleVoice
+            </span>
+            <div className="ml-auto flex gap-2">
+              <Link
+                to="/login"
+                className="rounded-lg px-3 py-1.5 text-[13px] font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/signup"
+                className="rounded-lg bg-zinc-900 px-3 py-1.5 text-[13px] font-medium text-zinc-50 hover:opacity-90 dark:bg-zinc-100 dark:text-zinc-900"
+              >
+                Get started
+              </Link>
+            </div>
+          </div>
+
+          <div className="mb-8">
+            <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+              Verse of the day · {formatLongDate(new Date())}
+            </div>
+            {loading && <VerseSkeleton />}
+            {!loading && data && (
+              <VerseCard
+                verse={data.verse}
+                publicMode
+                onShare={handleShare}
+              />
+            )}
+            {!loading && error && (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-[13.5px] text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+                {error}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <h2 className="mb-2 font-serif text-[22px] leading-tight tracking-tight text-zinc-900 dark:text-zinc-100">
+              Make this a daily habit
+            </h2>
+            <p className="mb-5 text-[14px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+              Create a free account to save verses, track your streak, get AI-powered
+              studies on any topic, and walk through guided reading plans.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Link
+                to="/signup"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-900 px-5 py-2.5 text-[13.5px] font-medium text-zinc-50 transition-opacity hover:opacity-90 dark:bg-zinc-100 dark:text-zinc-900"
+              >
+                Create a free account
+                <Icon name="arrow-right" size={14} />
+              </Link>
+              <Link
+                to="/login"
+                className="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-white px-5 py-2.5 text-[13.5px] font-medium text-zinc-700 transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+              >
+                I already have an account
+              </Link>
+            </div>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              { title: "Daily verse", body: "A fresh verse each day, drawn from a curated pool." },
+              { title: "AI topic studies", body: "Explore any theme through Scripture — context, cross-references, application." },
+              { title: "Reading plans", body: "Guided journeys through the Psalms, peace, grace, and more." },
+            ].map((f) => (
+              <div
+                key={f.title}
+                className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+              >
+                <div className="mb-1 text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
+                  {f.title}
+                </div>
+                <div className="text-[12.5px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+                  {f.body}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <Toast toast={toast} onClose={() => setToast(null)} />
+      </div>
+    );
+  }
+
+  // ─── Authenticated feed ─────────────────────────────────────────────
   return (
     <div className="flex flex-col gap-6">
       <Greeting
@@ -142,15 +256,7 @@ export default function DailyFeed() {
               savedActive={saved}
               onAmen={() => setAmenActive((v) => !v)}
               onSave={handleSave}
-              onShare={(result) => {
-                if (result === "shared") {
-                  setToast({ id: `t_${Date.now()}`, title: "Shared", body: "Verse shared." });
-                } else if (result === "copied") {
-                  setToast({ id: `t_${Date.now()}`, title: "Copied", body: "Verse copied to clipboard." });
-                } else {
-                  setToast({ id: `t_${Date.now()}`, title: "Couldn't share", body: "Copy failed. Try selecting the text manually." });
-                }
-              }}
+              onShare={handleShare}
             />
           </div>
 

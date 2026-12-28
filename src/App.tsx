@@ -70,11 +70,19 @@ export default function App() {
       <AppProvider>
         <BrowserRouter>
           <Routes>
+            {/* ─── Public routes ─────────────────────────────────── */}
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
 
+            {/* Public homepage — DailyFeed renders the public verse + signup
+                CTA for logged-out visitors, and the full feed for logged-in
+                users. Sits outside RequireAuth so crawlers and logged-out
+                visitors can see the daily verse. */}
+            <Route path="/" element={<DailyFeed />} />
+
+            {/* ─── Onboarding — auth required, no app shell ──────── */}
             <Route
               path="/onboarding"
               element={
@@ -84,6 +92,7 @@ export default function App() {
               }
             />
 
+            {/* ─── App — auth + onboarded, inside AppLayout ──────── */}
             <Route
               element={
                 <RequireAuth>
@@ -91,7 +100,6 @@ export default function App() {
                 </RequireAuth>
               }
             >
-              <Route path="/" element={<DailyFeed />} />
               <Route path="/week" element={<Week />} />
               <Route path="/week/letter" element={<WeekLetter />} />
               <Route path="/journal" element={<Journal />} />

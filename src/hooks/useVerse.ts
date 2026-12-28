@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { verseApi } from "../services/endpoints";
 import { useApp } from "../context/AppContext";
+import { useAuth } from "../context/AuthContext";
 import type { Verse, WhyReason } from "../types";
 
 interface VerseOfDayResponse {
@@ -10,6 +11,7 @@ interface VerseOfDayResponse {
 
 export function useVerse() {
   const { preferences } = useApp();
+  const { isAuthenticated } = useAuth();
   const [data, setData] = useState<VerseOfDayResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -20,14 +22,18 @@ export function useVerse() {
     setError(null);
 
     const translation = preferences?.translation ?? "BSB";
-    verseApi.daily(translation)
+    const call = isAuthenticated
+      ? verseApi.daily(translation)
+      : verseApi.publicDaily(translation);
+
+    call
       .then((verse) => {
         if (cancelled) return;
         setData({
           verse,
           why: {
             summary:
-              "Selected for today from your daily reading. Return tomorrow for the next verse.",
+              "Selected for today. Sign up to save verses, track your streak, and get personalized reflections.",
             emphasisWords: [],
             linkLabel: "Read the reasoning",
             linkHref: "#",
@@ -40,7 +46,7 @@ export function useVerse() {
       .finally(() => { if (!cancelled) setLoading(false); });
 
     return () => { cancelled = true; };
-  }, [preferences?.translation]);
+  }, [preferences?.translation, isAuthenticated]);
 
   return { data, loading, error };
 }

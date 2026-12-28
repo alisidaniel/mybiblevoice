@@ -649,4 +649,13 @@ export const verseApi = {
     const qs = q.toString();
     await http.del(`/api/verse/read${qs ? `?${qs}` : ""}`);
   },
+
+  async publicDaily(translation = "KJV"): Promise<Verse> {
+    const v = await http.get<BackendVerse>(
+      `/api/verse/public-daily?translation=${translation}`
+    );
+    return toVerse(v, translation);
+  },
 };
+
+
