@@ -142,7 +142,7 @@ export default function Settings() {
       </Section>
 
       {/* ─── EXPORT ─────────────────────────────────────────────── */}
-      <Section title="Export your data">
+      {/* <Section title="Export your data">
         <p className="mb-4 text-[13px] text-zinc-500 dark:text-zinc-400">
           Download your saved verses and journal entries. Nothing leaves your
           device.
@@ -167,7 +167,7 @@ export default function Settings() {
             onClick={() => handleExport("json")}
           />
         </div>
-      </Section>
+      </Section> */}
 
       {/* ─── RESET ──────────────────────────────────────────────── */}
       <Section title="Reset">
