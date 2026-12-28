@@ -207,7 +207,7 @@ export default function DailyFeed() {
           <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {[
               { title: "Daily verse", body: "A fresh verse each day, drawn from a curated pool." },
-              { title: "AI topic studies", body: "Explore any theme through Scripture — context, cross-references, application." },
+              { title: "Bible studies", body: "Explore any theme through Scripture — context, cross-references, application." },
               { title: "Reading plans", body: "Guided journeys through the Psalms, peace, grace, and more." },
             ].map((f) => (
               <div
