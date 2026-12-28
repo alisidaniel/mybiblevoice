@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useProfile } from "../hooks/useProfile";
 import { Icon } from "../components/ui/Icon";
+import { InstallApp } from "../components/InstallApp";
 import { translations } from "../data/onboarding";
 import type { OnboardingPreferences } from "../types";
 
@@ -44,24 +45,25 @@ export default function Profile() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="font-serif text-[30px] leading-none tracking-tight text-zinc-900">
+        <h1 className="font-serif text-[30px] leading-none tracking-tight text-black dark:text-zinc-100">
           Profile
         </h1>
-        <p className="mt-1.5 text-[13px] text-zinc-400">
+        <p className="mt-1.5 text-[13px] text-ink-4">
           Manage your preferences, topics, and account
         </p>
       </div>
 
       {/* Identity card */}
-      <div className="flex items-center gap-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-        <div className="grid h-14 w-14 place-items-center rounded-full bg-zinc-900 text-[18px] font-semibold text-zinc-50">
+      <div className="flex items-center gap-4 rounded-[14px] border border-line bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="relative grid h-14 w-14 place-items-center rounded-full bg-black text-[18px] font-semibold text-white">
           {user.avatarInitials}
+          <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-sage dark:border-zinc-900" />
         </div>
         <div className="flex-1">
-          <div className="text-[15px] font-semibold text-zinc-900">
+          <div className="text-[15px] font-semibold text-black dark:text-zinc-100">
             {user.firstName} {user.lastName}
           </div>
-          <div className="text-[13px] text-zinc-500">{user.email}</div>
+          <div className="text-[13px] text-ink-3">{user.email}</div>
         </div>
         <div className="hidden gap-6 sm:flex">
           <Stat label="Streak" value={stats.streak} />
@@ -71,18 +73,21 @@ export default function Profile() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-zinc-200">
+      <div className="flex gap-1 border-b border-line">
         {(["preferences", "topics", "account"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-4 py-2.5 text-[13px] font-medium capitalize transition-colors ${
+            className={`relative -mb-px border-b-2 px-4 py-2.5 text-[13px] font-medium capitalize transition-colors ${
               tab === t
-                ? "border-zinc-900 text-zinc-900"
-                : "border-transparent text-zinc-500 hover:text-zinc-900"
+                ? "border-gold text-black dark:text-zinc-100"
+                : "border-transparent text-ink-3 hover:text-black dark:hover:text-zinc-100"
             }`}
           >
             {t}
+            {tab === t && (
+              <span className="absolute bottom-0 left-1/2 h-[2px] w-8 -translate-x-1/2 rounded-sm bg-gold" />
+            )}
           </button>
         ))}
       </div>
@@ -151,9 +156,9 @@ export default function Profile() {
               max={100}
               value={preferences?.depth ?? 40}
               onChange={(e) => updatePref("depth", Number(e.target.value))}
-              className="w-full accent-zinc-900"
+              className="w-full accent-gold"
             />
-            <div className="mt-1 flex justify-between text-[11.5px] text-zinc-400">
+            <div className="mt-1 flex justify-between text-[11.5px] text-ink-4">
               <span>Simple</span>
               <span>Deep dive</span>
             </div>
@@ -204,7 +209,7 @@ export default function Profile() {
                   }
                 }}
                 placeholder="e.g. Waiting, Suffering, Joy…"
-                className="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-[13.5px] placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none"
+                className="flex-1 rounded-lg border border-line bg-white px-3 py-2 text-[13.5px] text-black placeholder:text-ink-4 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
               />
               <button
                 onClick={() => {
@@ -213,7 +218,7 @@ export default function Profile() {
                     setNewTopic("");
                   }
                 }}
-                className="rounded-lg bg-zinc-900 px-4 py-2 text-[13px] font-medium text-zinc-50"
+                className="rounded-lg bg-gold px-4 py-2 text-[13px] font-medium text-black shadow-gold transition-opacity hover:opacity-90"
               >
                 Add
               </button>
@@ -225,12 +230,11 @@ export default function Profile() {
       {/* Account */}
       {tab === "account" && (
         <div className="flex flex-col gap-3">
-          <ActionRow
-            icon="journal"
-            label="Export my data"
-            description="Download all journal entries and saved verses as JSON"
-            onClick={() => console.log("export")}
-          />
+          {/* Install app — renders itself only when installable
+              (Android prompt captured, or iOS where it shows instructions) */}
+          <InstallApp />
+
+
           <ActionRow
             icon="settings"
             label="Notification settings"
@@ -258,10 +262,10 @@ export default function Profile() {
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="text-center">
-      <div className="font-serif text-[22px] leading-none tracking-tight text-zinc-900">
+      <div className="font-serif text-[22px] leading-none tracking-tight text-black dark:text-zinc-100">
         {value}
       </div>
-      <div className="mt-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-zinc-400">
+      <div className="mt-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-ink-4">
         {label}
       </div>
     </div>
@@ -276,8 +280,9 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-      <div className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+    <div className="rounded-[14px] border border-line bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="mb-3 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-gold-ink">
+        <span className="h-[5px] w-[5px] rotate-45 rounded-[1px] bg-gold" aria-hidden />
         {title}
       </div>
       {children}
@@ -299,8 +304,8 @@ function Chip({
       onClick={onClick}
       className={`rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-colors ${
         active
-          ? "border-zinc-900 bg-zinc-900 text-zinc-50"
-          : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400"
+          ? "border-gold bg-gold text-black shadow-gold"
+          : "border-line bg-white text-ink-2 hover:border-gold dark:border-zinc-800 dark:bg-zinc-900"
       }`}
     >
       {children}
@@ -322,18 +327,18 @@ function ActionRow({
   return (
     <button
       onClick={onClick}
-      className="flex w-full items-center gap-4 rounded-xl border border-zinc-200 bg-white p-4 text-left transition-all hover:border-zinc-300 hover:shadow-sm"
+      className="flex w-full items-center gap-4 rounded-[14px] border border-line bg-white p-4 text-left transition-all hover:border-gold hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
     >
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-700">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-paper-2 text-ink-2 dark:bg-zinc-800 dark:text-zinc-300">
         <Icon name={icon} size={15} />
       </span>
       <span className="flex-1">
-        <span className="block text-[13.5px] font-medium text-zinc-900">
+        <span className="block text-[13.5px] font-medium text-black dark:text-zinc-100">
           {label}
         </span>
-        <span className="block text-[12.5px] text-zinc-500">{description}</span>
+        <span className="block text-[12.5px] text-ink-4">{description}</span>
       </span>
-      <Icon name="arrow-right" size={14} className="text-zinc-400" />
+      <Icon name="arrow-right" size={14} className="text-ink-4" />
     </button>
   );
 }
