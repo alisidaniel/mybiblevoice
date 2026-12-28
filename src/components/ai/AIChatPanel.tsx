@@ -58,7 +58,7 @@ export function AIChatPanel({ verse, open, onClose }: AIChatPanelProps) {
           return copy;
         });
       }
-    } catch (e) {
+    } catch {
       setMessages((prev) => {
         const copy = [...prev];
         copy[copy.length - 1] = {
@@ -74,7 +74,7 @@ export function AIChatPanel({ verse, open, onClose }: AIChatPanelProps) {
 
   return (
     <>
-      <div className="fixed right-0 top-16 z-40 hidden h-[calc(100vh-4rem)] w-[400px] flex-col border-l border-zinc-200 bg-white shadow-xl lg:flex dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="fixed right-0 top-16 z-40 hidden h-[calc(100vh-4rem)] w-[400px] flex-col border-l border-line bg-white shadow-xl lg:flex dark:border-zinc-800 dark:bg-zinc-900">
         <Header verse={verse} onClose={onClose} />
         <Messages ref={scrollRef} messages={messages} streaming={streaming} />
         <Composer
@@ -85,7 +85,7 @@ export function AIChatPanel({ verse, open, onClose }: AIChatPanelProps) {
         />
       </div>
 
-      <div className="fixed inset-0 z-[80] flex flex-col bg-white lg:hidden dark:bg-zinc-900">
+      <div className="fixed inset-0 z-[80] flex flex-col bg-paper lg:hidden dark:bg-zinc-900">
         <Header verse={verse} onClose={onClose} />
         <Messages ref={scrollRef} messages={messages} streaming={streaming} />
         <Composer
@@ -101,18 +101,19 @@ export function AIChatPanel({ verse, open, onClose }: AIChatPanelProps) {
 
 function Header({ verse, onClose }: { verse: Verse; onClose: () => void }) {
   return (
-    <div className="flex shrink-0 items-center justify-between border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
+    <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3 dark:border-zinc-800">
       <div className="min-w-0">
-        <div className="text-[10.5px] font-semibold uppercase tracking-widest text-zinc-400">
+        <div className="inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-widest text-gold-ink">
+          <span className="h-[5px] w-[5px] rotate-45 rounded-[1px] bg-gold" aria-hidden />
           Ask about this verse
         </div>
-        <div className="truncate text-[13.5px] font-semibold text-zinc-900 dark:text-zinc-100">
+        <div className="truncate text-[13.5px] font-semibold text-black dark:text-zinc-100">
           {verse.reference}
         </div>
       </div>
       <button
         onClick={onClose}
-        className="grid h-8 w-8 place-items-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800"
+        className="grid h-8 w-8 place-items-center rounded-lg text-ink-4 hover:bg-paper-2 hover:text-black dark:hover:bg-zinc-800"
       >
         <Icon name="x" size={14} />
       </button>
@@ -127,32 +128,24 @@ interface MessagesProps {
 
 const Messages = forwardRef<HTMLDivElement | null, MessagesProps>(
   ({ messages, streaming }, ref) => (
-    <div
-      ref={ref}
-      className="flex-1 space-y-4 overflow-y-auto px-4 py-5"
-    >
+    <div ref={ref} className="flex-1 space-y-4 overflow-y-auto px-4 py-5">
       {messages.map((m, i) => (
-        <div
-          key={i}
-          className={`flex gap-2.5 ${
-            m.role === "user" ? "justify-end" : ""
-          }`}
-        >
+        <div key={i} className={`flex gap-2.5 ${m.role === "user" ? "justify-end" : ""}`}>
           {m.role === "assistant" && (
-            <span className="mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-zinc-900 text-[10px] font-bold text-zinc-50">
+            <span className="mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-gold text-[10px] font-bold text-black shadow-gold">
               AI
             </span>
           )}
           <div
-            className={`max-w-[85%] whitespace-pre-wrap text-[13.5px] leading-relaxed ${
+            className={`max-w-[85%] whitespace-pre-wrap break-words text-[13.5px] leading-relaxed ${
               m.role === "user"
-                ? "rounded-2xl rounded-br-sm bg-zinc-900 px-3.5 py-2.5 text-zinc-50"
-                : "text-zinc-700 dark:text-zinc-300"
+                ? "rounded-2xl rounded-br-sm bg-black px-3.5 py-2.5 text-white"
+                : "text-ink-2 dark:text-zinc-300"
             }`}
           >
             {renderMarkdown(m.content)}
             {streaming && i === messages.length - 1 && m.role === "assistant" && (
-              <span className="ml-1 inline-block h-3 w-1.5 animate-pulse bg-zinc-400 align-middle" />
+              <span className="ml-1 inline-block h-3 w-1.5 animate-pulse bg-gold align-middle" />
             )}
           </div>
         </div>
@@ -175,7 +168,7 @@ function Composer({
   disabled: boolean;
 }) {
   return (
-    <div className="shrink-0 border-t border-zinc-100 p-3 dark:border-zinc-800">
+    <div className="shrink-0 border-t border-line p-3 dark:border-zinc-800">
       <div className="flex items-end gap-2">
         <textarea
           value={input}
@@ -188,17 +181,17 @@ function Composer({
           }}
           rows={1}
           placeholder="Ask anything about this verse…"
-          className="min-w-0 flex-1 resize-none rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-[16px] placeholder:text-zinc-400 focus:border-zinc-400 focus:bg-white focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+          className="min-w-0 flex-1 resize-none rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[16px] text-black placeholder:text-ink-4 focus:border-gold focus:bg-white focus:outline-none focus:ring-2 focus:ring-gold/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
         />
         <button
           onClick={onSend}
           disabled={disabled || !input.trim()}
-          className="grid h-10 w-10 place-items-center rounded-xl bg-zinc-900 text-zinc-50 transition-opacity disabled:opacity-30 dark:bg-zinc-100 dark:text-zinc-900"
+          className="grid h-10 w-10 place-items-center rounded-xl bg-gold text-black shadow-gold transition-opacity disabled:opacity-30"
         >
           <Icon name="arrow-right" size={16} />
         </button>
       </div>
-      <div className="mt-1.5 text-[10.5px] text-zinc-400">
+      <div className="mt-1.5 text-[10.5px] text-ink-4">
         Enter to send · Shift+Enter for newline
       </div>
     </div>
@@ -216,16 +209,12 @@ function renderMarkdown(text: string) {
     const token = match[0];
     if (token.startsWith("**")) {
       parts.push(
-        <strong key={key++} className="font-semibold">
+        <strong key={key++} className="font-semibold text-black dark:text-zinc-100">
           {token.slice(2, -2)}
         </strong>
       );
     } else {
-      parts.push(
-        <em key={key++} className="italic">
-          {token.slice(1, -1)}
-        </em>
-      );
+      parts.push(<em key={key++} className="italic">{token.slice(1, -1)}</em>);
     }
     last = match.index + token.length;
   }

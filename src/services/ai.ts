@@ -107,7 +107,6 @@ export const ai = {
 // ────────────────────────────────────────────────────────────────────
 // Streaming reflection — SSE from /api/ai/stream
 // ────────────────────────────────────────────────────────────────────
-
 export async function* streamReflection(
   messages: ChatMessage[],
   verseReference?: string
@@ -125,9 +124,7 @@ export async function* streamReflection(
     }),
   });
 
-  if (!res.ok || !res.body) {
-    throw new Error(`AI stream failed: ${res.status}`);
-  }
+  if (!res.ok || !res.body) throw new Error(`AI stream failed: ${res.status}`);
 
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
@@ -139,16 +136,17 @@ export async function* streamReflection(
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
 
-      // SSE frames are separated by \n\n
       const frames = buffer.split("\n\n");
       buffer = frames.pop() ?? "";
 
       for (const frame of frames) {
-        const line = frame.trim();
+        const line = frame.trimEnd();              // only trim the trailing \r
         if (!line.startsWith("data:")) continue;
-        const payload = line.slice(5).trim();
+        // Strip exactly "data:" and one optional leading space — DO NOT trim the rest.
+        let payload = line.slice(5);
+        if (payload.startsWith(" ")) payload = payload.slice(1);
         if (payload === "[DONE]") return;
-        // The backend yields chunks; preserve whitespace inside them
+        if (payload.length === 0) continue;
         yield payload;
       }
     }
