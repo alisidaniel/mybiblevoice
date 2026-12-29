@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui/Icon";
 
-// The beforeinstallprompt event isn't in the TS lib types.
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -20,6 +19,10 @@ function isStandalone() {
   );
 }
 
+/**
+ * Renders an "Install app" action row when the app is installable,
+ * and nothing otherwise. Matches the ActionRow styling in Profile.
+ */
 export function InstallApp() {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
@@ -27,33 +30,23 @@ export function InstallApp() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    // Already running as an installed app — hide the button.
     if (isStandalone()) {
       setInstalled(true);
       return;
     }
-
-    // Android / Chromium: capture the install prompt.
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       setPromptEvent(e as BeforeInstallPromptEvent);
       setVisible(true);
     };
-
-    // Fired after the user installs (from the prompt or manually).
     const onInstalled = () => {
       setInstalled(true);
       setPromptEvent(null);
       setVisible(false);
     };
-
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     window.addEventListener("appinstalled", onInstalled);
-
-    // iOS has no beforeinstallprompt — show the button always (until installed)
-    // so the user can tap it and see the Share → Add to Home Screen steps.
     if (isIOS()) setVisible(true);
-
     return () => {
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
       window.removeEventListener("appinstalled", onInstalled);
@@ -64,34 +57,38 @@ export function InstallApp() {
 
   const handleClick = async () => {
     if (promptEvent) {
-      // Android / Chromium: trigger the native install dialog.
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
-      if (choice.outcome === "accepted") {
-        setInstalled(true);
-      }
+      if (choice.outcome === "accepted") setInstalled(true);
       setPromptEvent(null);
     } else if (isIOS()) {
-      // iOS: no programmatic install — show instructions.
       setShowIOSModal(true);
     }
   };
 
   return (
     <>
-      {/* The "Install app" button — place it wherever you want it. */}
       <button
         onClick={handleClick}
-        className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-white px-3 py-1.5 text-[12.5px] font-medium text-gold-ink transition-colors hover:bg-gold hover:text-black"
+        className="flex w-full items-center gap-4 rounded-[14px] border border-line bg-white p-4 text-left transition-all hover:border-gold hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
       >
-        <Icon name="arrow-right" size={13} />
-        Install app
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gold text-black shadow-gold">
+          <Icon name="arrow-right" size={15} />
+        </span>
+        <span className="flex-1">
+          <span className="block text-[13.5px] font-medium text-black dark:text-zinc-100">
+            Install app
+          </span>
+          <span className="block text-[12.5px] text-ink-4">
+            Add MyBibleVoice to your home screen for quick access
+          </span>
+        </span>
+        <Icon name="arrow-right" size={14} className="text-ink-4" />
       </button>
 
-      {/* iOS instructions modal */}
       {showIOSModal && (
         <div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-4 sm:items-center"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 pb-24"
           onClick={() => setShowIOSModal(false)}
         >
           <div
