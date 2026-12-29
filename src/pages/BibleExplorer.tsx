@@ -1,25 +1,29 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { 
+  // useEffect, 
+  useState } from "react";
+// import { useNavigate } from "react-router-dom";
 import { BibleTabs, type BibleTab } from "../components/bible/BibleTabs";
 import { TopicTab } from "../components/bible/TopicTab";
 import { StoriesTab } from "../components/bible/StoriesTab";
 import { ReadTab } from "../components/bible/ReadTab";
-import { Icon } from "../components/ui/Icon";
-import { studiesApi } from "../services/endpoints";
+// import { Icon } from "../components/ui/Icon";
+// import { studiesApi } from "../services/endpoints";
 
 export default function BibleExplorer() {
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
   const [tab, setTab] = useState<BibleTab>("read");
-  const [credits, setCredits] = useState<number | null>(null);
+  // const [credits, setCredits] = useState<number | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    studiesApi
-      .quota()
-      .then((q) => { if (!cancelled) setCredits(q.balance); })
-      .catch(() => { if (!cancelled) setCredits(0); });
-    return () => { cancelled = true; };
-  }, []);
+  // useEffect(() => {
+  //   let cancelled = false;
+  //   studiesApi
+  //     .quota()
+  //     .then((q) => { 
+  //       // if (!cancelled) setCredits(q.balance); 
+  //     })
+  //     .catch(() => { /* if (!cancelled) setCredits(0); */ });
+  //   return () => { cancelled = true; };
+  // }, []);
 
   return (
     <div className="flex flex-col gap-6">
