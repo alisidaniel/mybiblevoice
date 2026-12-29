@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+// import { useEffect, useState } from "react";
 import { TopicSearch } from "./TopicSearch";
 import { TopicCard } from "./TopicCard";
 import { VersePicker } from "./VersePicker";
 import { DeepStudyPanel } from "./DeepStudyPanel";
 import { useBibleTopic } from "../../hooks/useBibleTopic";
-import { studiesApi } from "../../services/endpoints";
+// import { studiesApi } from "../../services/endpoints";
 import { Icon } from "../ui/Icon";
 
 export function TopicTab() {
@@ -24,16 +24,16 @@ export function TopicTab() {
 
   // Credits UI disabled for now — studies run without gating.
   // (State kept so re-enabling is just un-commenting the checks below.)
-  const [credits, setCredits] = useState<number | null>(null);
+  // const [credits, setCredits] = useState<number | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    studiesApi
-      .quota()
-      .then((q) => { if (!cancelled) setCredits(q.balance); })
-      .catch(() => { if (!cancelled) setCredits(0); });
-    return () => { cancelled = true; };
-  }, []);
+  // useEffect(() => {
+  //   let cancelled = false;
+  //   studiesApi
+  //     .quota()
+  //     .then((q) => { if (!cancelled) setCredits(q.balance); })
+  //     .catch(() => { if (!cancelled) setCredits(0); });
+  //   return () => { cancelled = true; };
+  // }, []);
 
   const handleStudy = async (focus: "context" | "connections" | "application" | "all") => {
     // ── Credit gating disabled ──────────────────────────────────────
