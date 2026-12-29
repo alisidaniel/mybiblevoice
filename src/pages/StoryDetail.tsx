@@ -37,7 +37,7 @@ export default function StoryDetail() {
   if (notFound || !story) return <NotFound />;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6 [overflow-wrap:anywhere]">
       <button
         onClick={() => navigate(-1)}
         className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-3 transition-colors hover:text-black"
@@ -48,7 +48,7 @@ export default function StoryDetail() {
 
       {/* Hero */}
       <div
-        className={`relative overflow-hidden rounded-[24px] bg-gradient-to-br ${story.gradientClass} p-10 text-white`}
+        className={`relative overflow-hidden rounded-[24px] bg-gradient-to-br ${story.gradientClass} p-6 text-white sm:p-10`}
       >
         <div
           aria-hidden
@@ -68,7 +68,7 @@ export default function StoryDetail() {
             <span className="h-[5px] w-[5px] rotate-45 rounded-[1px] bg-gold" aria-hidden />
             {story.testament === "OT" ? "Old Testament" : "New Testament"} · {story.reference}
           </span>
-          <h1 className="mb-4 font-serif text-[36px] leading-tight tracking-tight text-white">
+          <h1 className="mb-4 font-serif text-[28px] sm:text-[36px] leading-tight tracking-tight text-white">
             {story.title}
           </h1>
           <p className="max-w-2xl text-[15px] leading-relaxed text-white/70">

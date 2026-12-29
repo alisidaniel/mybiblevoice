@@ -67,7 +67,8 @@ function OnboardingGate() {
   return <AppLayout />;
 }
 
-function HomeLayout() {
+/** For public pages: app shell when signed in, otherwise a plain (optionally styled) container. */
+function OptionalAuthLayout({ guestClassName }: { guestClassName?: string }) {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
@@ -78,7 +79,17 @@ function HomeLayout() {
     );
   }
 
-  return isAuthenticated ? <AppLayout /> : <Outlet />;
+  if (isAuthenticated) return <AppLayout />;
+  return (
+    <div className={guestClassName}>
+      <Outlet />
+    </div>
+  );
+}
+
+function TopicsPage() {
+  const { isAuthenticated } = useAuth();
+  return isAuthenticated ? <Topics /> : <TopicsPublic />;
 }
 
 export default function App() {
@@ -95,17 +106,19 @@ export default function App() {
             <Route path="/faq" element={<FAQ />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
-            <Route path="/topics" element={<TopicsPublic />} />
             <Route path="/topics/:slug" element={<TopicDetail />} />
             <Route path="/stories" element={<StoriesPublic />} />
-            <Route path="/stories/:id" element={<StoryDetail />} />
+            <Route element={<OptionalAuthLayout guestClassName="mx-auto w-full max-w-[720px] px-4 py-6" />}>
+              <Route path="/stories/:id" element={<StoryDetail />} />
+            </Route>
 
             {/* Public homepage — DailyFeed renders the public verse + signup
                 CTA for logged-out visitors, and the full feed for logged-in
                 users. Sits outside RequireAuth so crawlers and logged-out
                 visitors can see the daily verse. */}
-            <Route element={<HomeLayout />}>
+            <Route element={<OptionalAuthLayout />}>
               <Route index element={<DailyFeed />} />
+              <Route path="/topics" element={<TopicsPage />} />
             </Route>
 
             {/* ─── Onboarding — auth required, no app shell ──────── */}
@@ -129,9 +142,7 @@ export default function App() {
               <Route path="/week" element={<Week />} />
               <Route path="/week/letter" element={<WeekLetter />} />
               <Route path="/journal" element={<Journal />} />
-              <Route path="/topics" element={<Topics />} />
               <Route path="/bible" element={<BibleExplorer />} />
-              <Route path="/stories/:id" element={<StoryDetail />} />
               <Route path="/saved" element={<Saved />} />
               <Route path="/community/:id" element={<CommunityDetail />} />
               <Route path="/community" element={<Community />} />
