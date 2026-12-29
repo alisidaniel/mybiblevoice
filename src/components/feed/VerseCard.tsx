@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import type { Verse } from "../../types";
+import { renderVerseImage } from "../../lib/verseImage";
 
 interface VerseCardProps {
   verse: Verse;
@@ -12,34 +13,64 @@ interface VerseCardProps {
   onShare?: (result: "shared" | "copied" | "failed") => void;
 }
 
+
 function shareText(verse: Verse): string {
   const text = typeof verse?.text === "string" ? verse.text.trim() : "";
   const ref = typeof verse?.reference === "string" ? verse.reference.trim() : "";
   const trans = typeof verse?.translation === "string" ? verse.translation.trim() : "";
-  if (!text && !ref) return "MyBibleVoice — verse of the day";
-  return `${text ? `"${text}"` : ""}${ref ? ` — ${ref}` : ""}${trans ? ` (${trans})` : ""}\n\n— MyBibleVoice`.trim();
+
+  if (!text && !ref) {
+    return "MyBibleVoice — verse of the day";
+  }
+
+  const quote = text ? `"${text}"` : "";
+  const refPart = ref ? ` — ${ref}` : "";
+  const transPart = trans ? ` (${trans})` : "";
+  return `${quote}${refPart}${transPart}\n\n— MyBibleVoice`.trim();
+}
+
+function isMobileDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 }
 
 async function doShare(verse: Verse): Promise<"shared" | "copied" | "failed"> {
   const text = shareText(verse);
   const title = "MyBibleVoice";
-  const isMobile =
-    typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-  if (isMobile && typeof navigator !== "undefined" && "share" in navigator) {
+  // ── MOBILE: share the IMAGE via the native share sheet ────────────────
+  if (isMobileDevice() && typeof navigator !== "undefined" && "share" in navigator) {
     try {
+      // Generate the branded verse image and share it as a file.
+      const blob = await renderVerseImage(verse);
+      const file = new File([blob], "verse.png", { type: "image/png" });
+
+      if ("canShare" in navigator && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title, text, files: [file] });
+        return "shared";
+      }
+      // Device can't share files — share the text instead.
       await navigator.share({ title, text });
       return "shared";
     } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {}
+      if (err instanceof DOMException && err.name === "AbortError") {
+        // user dismissed the share sheet — fall through to clipboard
+      }
+      // other error — fall through
     }
   }
+
+  // ── DESKTOP (and mobile fallback): copy the TEXT to the clipboard ─────
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
       return "copied";
-    } catch {}
+    } catch {
+      /* fall through to legacy */
+    }
   }
+
+  // Legacy fallback for older browsers / non-secure contexts.
   try {
     const ta = document.createElement("textarea");
     ta.value = text;
