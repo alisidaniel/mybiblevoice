@@ -40,7 +40,7 @@ const FAQS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How do I delete my account or data?",
-    a: "Email us at support@mybiblevoice.com and we will remove your account and associated data. You can also clear your local session by signing out.",
+    a: "Email us at hello@mybiblevoice.com and we will remove your account and associated data. You can also clear your local session by signing out.",
   },
 ];
 
@@ -100,11 +100,11 @@ export default function FAQ() {
             Reach out and we'll get back to you.
           </p>
           <a
-            href="mailto:support@mybiblevoice.com"
+            href="mailto:hello@mybiblevoice.com"
             className="inline-flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-[13px] font-medium text-black shadow-gold transition-opacity hover:opacity-90"
           >
             <Icon name="arrow-right" size={13} />
-            support@mybiblevoice.com
+            hello@mybiblevoice.com
           </a>
         </div>
 

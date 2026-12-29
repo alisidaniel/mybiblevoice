@@ -93,10 +93,10 @@ export default function Privacy() {
             correct, or delete your personal information, or to object to or
             restrict certain processing. To exercise these rights, contact us at{" "}
             <a
-              href="mailto:support@mybiblevoice.com"
+              href="mailto:hello@mybiblevoice.com"
               className="font-medium text-black underline dark:text-zinc-100"
             >
-              support@mybiblevoice.com
+              hello@mybiblevoice.com
             </a>
             .
           </p>
@@ -128,10 +128,10 @@ export default function Privacy() {
           <p>
             Questions about this Policy? Email us at{" "}
             <a
-              href="mailto:support@mybiblevoice.com"
+              href="mailto:hello@mybiblevoice.com"
               className="font-medium text-black underline dark:text-zinc-100"
             >
-              support@mybiblevoice.com
+              hello@mybiblevoice.com
             </a>
             .
           </p>

@@ -136,10 +136,10 @@ export default function Terms() {
           <p>
             Questions about these Terms? Email us at{" "}
             <a
-              href="mailto:support@mybiblevoice.com"
+              href="mailto:hello@mybiblevoice.com"
               className="font-medium text-black underline dark:text-zinc-100"
             >
-              support@mybiblevoice.com
+              hello@mybiblevoice.com
             </a>
             .
           </p>
