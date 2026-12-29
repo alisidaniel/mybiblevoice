@@ -405,6 +405,25 @@ export const plansApi = {
   async reset(slug: string): Promise<void> {
     return http.post(`/api/plans/${slug}/reset`);
   },
+
+
+  async createInvite(slug: string): Promise<{ code: string; url: string; plan_slug: string }> {
+    return http.post(`/api/plans/${slug}/invite`);
+  },
+  async joinInvite(code: string): Promise<PlanProgress> {
+    const up = await http.post<BackendUserPlan>(`/api/plans/join/${encodeURIComponent(code)}`);
+    return toPlanProgress(up, up.plan_slug);
+  },
+  async partners(slug: string): Promise<Array<{
+    user_id: string;
+    first_name: string;
+    avatar_initials: string;
+    completed_days: number[];
+    current_day: number;
+    status: "in_progress" | "completed";
+  }>> {
+    return http.get(`/api/plans/${slug}/partners`);
+  },
 };
 
 export const journalApi = {

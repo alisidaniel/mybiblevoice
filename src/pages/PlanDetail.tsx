@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { plansApi, bookName } from "../services/endpoints";
 import { useApp } from "../context/AppContext";
 import { SpeakButton } from "../components/audio/SpeakButton";
 import { Icon } from "../components/ui/Icon";
 import NotFound from "./NotFound";
 import type { ReadingPlan } from "../types/plans";
+import { InviteFriend } from "../components/plans/InviteFriend";
 
 const GRADIENTS = [
   "from-[#1E1E1E] to-[#0A0A0A]",
@@ -13,14 +14,29 @@ const GRADIENTS = [
   "from-[#3A3A3A] to-[#1A1A1A]",
 ];
 
+interface Partner {
+  user_id: string;
+  first_name: string;
+  avatar_initials: string;
+  completed_days: number[];
+  current_day: number;
+  status: "in_progress" | "completed";
+}
+
 export default function PlanDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const inviteCode = searchParams.get("invite");
   const { getPlanProgress, startPlan, completePlanDay, resetPlan } = useApp();
+
   const [plan, setPlan] = useState<ReadingPlan | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [partners, setPartners] = useState<Partner[]>([]);
 
+  // Load the plan detail
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
@@ -51,6 +67,46 @@ export default function PlanDetail() {
     return () => { cancelled = true; };
   }, [id]);
 
+  // Load partners for this plan
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    plansApi
+      .partners(id)
+      .then((rows) => { if (!cancelled) setPartners(rows); })
+      .catch(() => { if (!cancelled) setPartners([]); });
+    return () => { cancelled = true; };
+  }, [id]);
+
+  // Auto-join when a friend opens a shared invite link (?invite=CODE)
+  useEffect(() => {
+    if (!inviteCode || !id) return;
+    let cancelled = false;
+    plansApi
+      .joinInvite(inviteCode)
+      .then(() => {
+        if (cancelled) return;
+        // Refresh partners so the inviter appears in "Reading with you"
+        plansApi
+          .partners(id)
+          .then((rows) => { if (!cancelled) setPartners(rows); })
+          .catch(() => {});
+        // Strip the invite param from the URL so it doesn't re-run on refresh
+        const next = new URLSearchParams(searchParams);
+        next.delete("invite");
+        const qs = next.toString();
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${qs ? `?${qs}` : ""}`
+        );
+      })
+      .catch(() => {
+        // invalid/expired code — ignore, the page still renders
+      });
+    return () => { cancelled = true; };
+  }, [inviteCode, id, searchParams]);
+
   if (loading) {
     return (
       <div className="flex flex-col gap-6">
@@ -78,6 +134,7 @@ export default function PlanDetail() {
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Header row */}
       <div className="flex items-center justify-between">
         <button
           onClick={() => navigate(-1)}
@@ -86,18 +143,29 @@ export default function PlanDetail() {
           <Icon name="arrow-left" size={14} />
           Back
         </button>
-        {inProgress && (
-          <button
-            onClick={() => {
-              if (window.confirm("Reset progress for this plan?")) {
-                resetPlan(plan.id);
-              }
-            }}
-            className="text-[12.5px] font-medium text-ink-4 transition-colors hover:text-red-600"
-          >
-            Reset
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {progress && (
+            <button
+              onClick={() => setInviteOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-white px-3 py-1.5 text-[12px] font-medium text-gold-ink transition-colors hover:bg-gold hover:text-black dark:bg-zinc-900"
+            >
+              <Icon name="share" size={13} />
+              Invite a friend
+            </button>
+          )}
+          {inProgress && (
+            <button
+              onClick={() => {
+                if (window.confirm("Reset progress for this plan?")) {
+                  resetPlan(plan.id);
+                }
+              }}
+              className="text-[12.5px] font-medium text-ink-4 transition-colors hover:text-red-600"
+            >
+              Reset
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Hero */}
@@ -178,6 +246,37 @@ export default function PlanDetail() {
           )}
         </div>
       </div>
+
+      {/* Partners widget */}
+      {partners.length > 0 && (
+        <div className="rounded-[14px] border border-line bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="mb-3 text-[10.5px] font-semibold uppercase tracking-widest text-ink-4">
+            Reading with you
+          </div>
+          <div className="flex flex-col gap-2">
+            {partners.map((p) => (
+              <div key={p.user_id} className="flex items-center gap-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-black text-[11px] font-bold text-white">
+                  {p.avatar_initials}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-black dark:text-zinc-100">
+                  {p.first_name}
+                </span>
+                {p.status === "completed" ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-sage-soft px-2 py-0.5 text-[10.5px] font-semibold text-sage">
+                    <Icon name="check" size={10} />
+                    Completed
+                  </span>
+                ) : (
+                  <span className="text-[11.5px] tabular-nums text-ink-4">
+                    {p.completed_days.length}/{plan.durationDays} days
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Days */}
       <div className="flex flex-col gap-2.5">
@@ -281,6 +380,14 @@ export default function PlanDetail() {
           );
         })}
       </div>
+
+      {/* Invite modal */}
+      <InviteFriend
+        slug={plan.id}
+        planTitle={plan.title}
+        open={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+      />
     </div>
   );
 }
