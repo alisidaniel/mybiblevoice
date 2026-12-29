@@ -5,13 +5,17 @@ import type { ReadingPlan } from "../../data/readingPlans";
 interface PlanCardProps {
   plan: ReadingPlan;
   completedDays: number;
+  status?: "in_progress" | "completed" | "not_started";
 }
 
-export function PlanCard({ plan, completedDays }: PlanCardProps) {
+export function PlanCard({ plan, completedDays, status }: PlanCardProps) {
   const navigate = useNavigate();
   const progress = Math.round((completedDays / plan.durationDays) * 100);
-  const started = completedDays > 0;
-  const finished = completedDays === plan.durationDays;
+  const started = completedDays > 0 || status === "in_progress";
+  let finished = completedDays === plan.durationDays;
+  if (status === "completed") {
+    finished = true;
+  }
 
   return (
     <article
