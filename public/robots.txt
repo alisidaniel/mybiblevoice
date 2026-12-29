@@ -1,11 +1,58 @@
-    User-agent: *
+# ─── AI Search & LLM Crawlers: Explicitly Allow ─────────────────────
+# OpenAI — search indexing (so you appear in ChatGPT Search)
+User-agent: OAI-SearchBot
 Allow: /
 
+# OpenAI — user-triggered retrieval (fetches on demand)
+User-agent: ChatGPT-User
+Allow: /
+
+# OpenAI — training crawler (optional — allow if you want content in training)
+User-agent: GPTBot
+Allow: /
+
+# Anthropic — search indexing (so Claude can cite you)
+User-agent: Claude-SearchBot
+Allow: /
+
+# Anthropic — user-triggered retrieval
+User-agent: Claude-User
+Allow: /
+
+# Anthropic — training crawler (optional)
+User-agent: ClaudeBot
+Allow: /
+
+# Perplexity — search indexing (so you appear in Perplexity answers)
+User-agent: PerplexityBot
+Allow: /
+
+# Perplexity — user-triggered retrieval
+User-agent: Perplexity-User
+Allow: /
+
+# Google — Search AI features use Googlebot
+User-agent: Googlebot
+Allow: /
+
+# Bing — Copilot / Bing Chat
+User-agent: Bingbot
+Allow: /
+
+# ─── Traditional / fallback ─────────────────────────────────────────
+User-agent: *
+Allow: /
+
+# ─── Disallow authenticated pages from crawlers ─────────────────────
 Disallow: /billing
 Disallow: /profile
 Disallow: /settings
 Disallow: /onboarding
 Disallow: /journal
 Disallow: /community/new
+Disallow: /saved
+Disallow: /plans
+Disallow: /community
 
+# ─── Sitemap ────────────────────────────────────────────────────────
 Sitemap: https://api.mybiblevoice.com/api/sitemap.xml
