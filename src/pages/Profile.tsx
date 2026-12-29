@@ -241,12 +241,12 @@ export default function Profile() {
             description="Manage push, email, and daily reminders"
             onClick={() => console.log("notifications")}
           />
-          <ActionRow
+          {/* <ActionRow
             icon="library"
             label="Subscription"
             description="Free plan · Upgrade to Plus for unlimited AI reflections"
             onClick={() => navigate("/billing")}
-          />
+          /> */}
           <ActionRow
             icon="arrow-left"
             label="Re-run onboarding"

@@ -35,7 +35,7 @@ export function DeepStudyPanel({
         </h3>
         <p className="mx-auto mb-4 max-w-sm text-[12.5px] leading-relaxed text-zinc-500 dark:text-zinc-400">
           The AI will trace <strong className="text-zinc-900 dark:text-zinc-100">{subjectTitle}</strong>{" "}
-          through Scripture — context, cross-references, themes, and application. Uses{" "}
+          through Scripture — context, cross-references, themes, and application. Uses free{" "}
           <strong className="text-zinc-900 dark:text-zinc-100">{creditCost} credits</strong>.
         </p>
         <div className="flex flex-wrap justify-center gap-1.5">

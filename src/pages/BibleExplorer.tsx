@@ -33,13 +33,13 @@ export default function BibleExplorer() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-[12px] font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
-          <button
+          {/* <button
             onClick={() => navigate("/billing")}
             className="flex items-center gap-1.5"
             >
               <Icon name="star" size={12} className="text-amber-500" />
               {credits === null ? "…" : `${credits} credits`}
-          </button>
+          </button> */}
         </div>
       </div>
 
