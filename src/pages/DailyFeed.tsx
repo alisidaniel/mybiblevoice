@@ -196,6 +196,20 @@ export default function DailyFeed() {
               </div>
             ))}
           </div>
+
+          {/* Footer links */}
+          <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-line pt-6 text-[12.5px] text-ink-4">
+            <Link to="/faq" className="hover:text-black hover:underline dark:hover:text-zinc-100">
+              FAQ
+            </Link>
+            <Link to="/terms" className="hover:text-black hover:underline dark:hover:text-zinc-100">
+              Terms
+            </Link>
+            <Link to="/privacy" className="hover:text-black hover:underline dark:hover:text-zinc-100">
+              Privacy
+            </Link>
+            <span className="ml-auto">© {new Date().getFullYear()} MyBibleVoice</span>
+          </div>
         </div>
 
         <Toast toast={toast} onClose={() => setToast(null)} />

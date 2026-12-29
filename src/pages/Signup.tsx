@@ -76,6 +76,18 @@ export default function Signup() {
             Sign in
           </Link>
         </div>
+
+        <p className="mt-1 text-center text-[11.5px] leading-relaxed text-ink-4">
+          By creating an account you agree to our{" "}
+          <Link to="/terms" className="underline hover:text-black">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link to="/privacy" className="underline hover:text-black">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </form>
     </AuthShell>
   );

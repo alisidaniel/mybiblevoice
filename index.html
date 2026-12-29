@@ -7,13 +7,127 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)" />
-    <meta name="description" content="Your daily verse, reflection, and Bible stories — shaped for you." />
+
+    <title>MyBibleVoice — Daily Bible Verse & AI Topic Study</title>
+    <meta
+      name="description"
+      content="MyBibleVoice is a daily Bible verse and AI-powered topic study app. Get a personalized verse each day, deep studies on any topic, Bible stories, reading plans, and a journal."
+    />
+    <link rel="canonical" href="https://mybiblevoice.com/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MyBibleVoice" />
+    <meta property="og:title" content="MyBibleVoice — Daily Bible Verse & AI Topic Study" />
+    <meta
+      property="og:description"
+      content="A daily Bible verse, AI-powered topic studies, Bible stories, reading plans, and a journal — tailored to your walk."
+    />
+    <meta property="og:url" content="https://mybiblevoice.com/" />
+    <meta property="og:image" content="https://mybiblevoice.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MyBibleVoice — Daily Bible Verse & AI Topic Study" />
+    <meta
+      name="twitter:description"
+      content="A daily Bible verse, AI-powered topic studies, Bible stories, reading plans, and a journal — tailored to your walk."
+    />
+    <meta name="twitter:image" content="https://mybiblevoice.com/og-image.png" />
+
     <link rel="apple-touch-icon" href="/icons/icon-192.svg" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="MyBibleVoice" />
-    <title>MyBibleVoice</title>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://mybiblevoice.com/#organization",
+            "name": "MyBibleVoice",
+            "url": "https://mybiblevoice.com",
+            "logo": "https://mybiblevoice.com/og-image.png",
+            "description": "A daily Bible verse and AI-powered topic study app.",
+            "sameAs": []
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://mybiblevoice.com/#website",
+            "url": "https://mybiblevoice.com",
+            "name": "MyBibleVoice",
+            "publisher": { "@id": "https://mybiblevoice.com/#organization" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "MyBibleVoice",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Web",
+            "description": "Daily Bible verse, AI-powered topic studies, Bible stories, reading plans, and a journal.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "url": "https://mybiblevoice.com"
+          }
+        ]
+      }
+    </script>
+
+    <!-- Structured data: FAQPage -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is MyBibleVoice?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "MyBibleVoice is a daily Bible verse and AI-powered topic study app. It delivers a personalized verse each day, deep studies on any topic, Bible stories, reading plans, and a journal."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is MyBibleVoice free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, MyBibleVoice is free to start. You can read the daily verse, browse stories, and use reading plans for free. AI topic studies use credits."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What Bible translations does MyBibleVoice use?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "MyBibleVoice supports four public-domain or open-license translations: KJV, WEB, ASV, and BSB."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How is MyBibleVoice different from other Bible apps?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "MyBibleVoice uses AI to generate topic studies that trace a theme through Scripture — context, cross-references, and application. It also offers a personalized daily verse, reading plans, and a journal."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I install MyBibleVoice as an app?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. MyBibleVoice is a Progressive Web App. On iPhone: Share → Add to Home Screen. On Android: Chrome menu → Install app."
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

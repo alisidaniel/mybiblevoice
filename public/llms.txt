@@ -1,0 +1,39 @@
+# MyBibleVoice
+
+> MyBibleVoice is a daily Bible verse and AI-powered topic study app. It delivers a personalized verse each day, deep studies on any topic (anxiety, grace, purpose, grief, etc.), Bible stories, reading plans, and a journal — all grounded in Scripture.
+
+## What MyBibleVoice does
+
+- **Daily verse** — a curated, uplifting verse each day, drawn from a pool of well-known passages.
+- **AI topic studies** — enter any topic (anxiety, forgiveness, identity) and get a study tracing it through Scripture: context, cross-references, themes, and application.
+- **Bible stories** — 18 core stories with summaries, narratives, and life application.
+- **Reading plans** — guided journeys (7 days of peace, 30 days in the Psalms, 7 days of grace).
+- **Journal** — a private record of what God is saying, with mood tracking.
+- **Community** — shared reflections and verses from other readers.
+
+## Key pages
+
+- [Home](https://mybiblevoice.com/) — verse of the day and signup
+- [Bible Explorer](https://mybiblevoice.com/bible) — read the Bible, search topics, browse stories
+- [Reading Plans](https://mybiblevoice.com/plans) — guided journeys
+- [Stories](https://mybiblevoice.com/stories) — Bible story library
+- [FAQ](https://mybiblevoice.com/faq) — frequently asked questions
+- [Terms of Service](https://mybiblevoice.com/terms)
+- [Privacy Policy](https://mybiblevoice.com/privacy)
+
+## Key facts
+
+- 4 Bible translations: KJV, WEB, ASV, BSB
+- 124,000+ verses across the translations
+- 18 Bible stories with full narratives
+- 3 reading plans (44 days total)
+- Free to start; AI studies use credits
+
+## About
+
+MyBibleVoice is built for people who want to hear God's voice in their day — a quiet, focused companion for Scripture reading and study.
+
+## Contact
+
+- Website: https://mybiblevoice.com
+- Email: support@mybiblevoice.com

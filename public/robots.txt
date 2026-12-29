@@ -43,6 +43,17 @@ Allow: /
 User-agent: *
 Allow: /
 
+# ─── Explicitly allow the public content pages ──────────────────────
+Allow: /$
+Allow: /bible
+Allow: /topics
+Allow: /stories
+Allow: /plans
+Allow: /community
+Allow: /faq
+Allow: /terms
+Allow: /privacy
+
 # ─── Disallow authenticated pages from crawlers ─────────────────────
 Disallow: /billing
 Disallow: /profile
@@ -51,8 +62,8 @@ Disallow: /onboarding
 Disallow: /journal
 Disallow: /community/new
 Disallow: /saved
-Disallow: /plans
-Disallow: /community
+Disallow: /week
+Disallow: /week/letter
 
 # ─── Sitemap ────────────────────────────────────────────────────────
 Sitemap: https://api.mybiblevoice.com/api/sitemap.xml
