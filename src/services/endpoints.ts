@@ -81,10 +81,12 @@ interface BackendPlanDetail extends BackendPlan {
 interface BackendUserPlan {
   id: number;
   plan_id: number;
+  plan_slug: string;
   current_day: number;
   completed_days: number[];
   started_at: string;
   completed_at: string | null;
+  status: "in_progress" | "completed"
 }
 
 interface BackendSavedVerse {
@@ -283,12 +285,16 @@ function toPreferences(p: BackendPreferences): OnboardingPreferences {
   };
 }
 
-function toPlanProgress(up: BackendUserPlan, slug: string): PlanProgress {
+function toPlanProgress(
+  up: BackendUserPlan,
+  fallbackSlug: string
+): PlanProgress {
   return {
-    planId: slug,
+    planId: up.plan_slug || fallbackSlug,
     completedDays: up.completed_days ?? [],
     startedAt: up.started_at,
     lastReadAt: up.started_at,
+    status: up.status ?? (up.completed_at ? "completed" : "in_progress"),
   };
 }
 
@@ -383,6 +389,10 @@ export const plansApi = {
   },
   async completeDay(slug: string, day: number): Promise<PlanProgress> {
     const up = await http.post<BackendUserPlan>(`/api/plans/${slug}/days/${day}/complete`);
+    return toPlanProgress(up, slug);
+  },
+  async advance(slug: string): Promise<PlanProgress> {
+    const up = await http.post<BackendUserPlan>(`/api/plans/${slug}/advance`);
     return toPlanProgress(up, slug);
   },
   async progress(slug: string): Promise<PlanProgress | null> {

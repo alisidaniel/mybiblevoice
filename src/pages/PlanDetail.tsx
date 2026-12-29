@@ -66,11 +66,14 @@ export default function PlanDetail() {
 
   const progress = getPlanProgress(plan.id);
   const completed = progress?.completedDays ?? [];
-  const nextDay =
-    Array.from({ length: plan.durationDays }, (_, i) => i + 1).find(
-      (d) => !completed.includes(d)
-    ) ?? null;
-  const allDone = completed.length === plan.durationDays;
+  const status = progress?.status ?? null;
+  const allDone = status === "completed" || completed.length >= plan.durationDays;
+  const inProgress = status === "in_progress" && !allDone;
+  const nextDay = allDone
+    ? null
+    : Array.from({ length: plan.durationDays }, (_, i) => i + 1).find(
+        (d) => !completed.includes(d)
+      ) ?? null;
   const pct = Math.round((completed.length / plan.durationDays) * 100);
 
   return (
@@ -83,7 +86,7 @@ export default function PlanDetail() {
           <Icon name="arrow-left" size={14} />
           Back
         </button>
-        {progress && (
+        {inProgress && (
           <button
             onClick={() => {
               if (window.confirm("Reset progress for this plan?")) {
@@ -129,13 +132,39 @@ export default function PlanDetail() {
           {!progress ? (
             <button
               onClick={() => startPlan(plan.id)}
-              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-gold px-5 py-2.5 text-[13.5px] font-medium text-black transition-opacity hover:opacity-90"
+              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-gold px-5 py-2.5 text-[13.5px] font-medium text-black shadow-gold transition-opacity hover:opacity-90"
             >
               Start this plan
               <Icon name="arrow-right" size={14} />
             </button>
+          ) : allDone ? (
+            <div className="mt-6">
+              <div className="mb-2 flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-sage px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-white">
+                  <Icon name="check" size={11} />
+                  Completed
+                </span>
+                <span className="text-[12px] text-white/60">
+                  {plan.durationDays} of {plan.durationDays} days
+                </span>
+              </div>
+              <div className="mb-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-white/15">
+                <div className="h-full w-full rounded-full bg-sage" />
+              </div>
+              <button
+                onClick={() => startPlan(plan.id)}
+                className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-[12.5px] font-medium text-white transition-colors hover:bg-white/10"
+              >
+                Start again
+              </button>
+            </div>
           ) : (
             <div className="mt-6">
+              <div className="mb-2 flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-black">
+                  In progress
+                </span>
+              </div>
               <div className="mb-2 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-white/15">
                 <div
                   className="h-full rounded-full bg-gold shadow-gold-lg transition-all"
@@ -143,8 +172,7 @@ export default function PlanDetail() {
                 />
               </div>
               <div className="text-[12px] text-white/60">
-                {completed.length} of {plan.durationDays} days completed ·{" "}
-                {allDone ? "Finished — well done" : `${pct}%`}
+                {completed.length} of {plan.durationDays} days completed · {pct}%
               </div>
             </div>
           )}
@@ -180,7 +208,7 @@ export default function PlanDetail() {
                     done
                       ? "bg-sage-soft text-sage"
                       : isNext
-                        ? "bg-gold text-black"
+                        ? "bg-gold text-black shadow-gold"
                         : "bg-paper-2 text-ink-3"
                   }`}
                 >
@@ -221,7 +249,7 @@ export default function PlanDetail() {
                     variant="light"
                   />
                 )}
-                {!done && progress && (
+                {!done && inProgress && (
                   <button
                     onClick={() => completePlanDay(plan.id, d.day)}
                     className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:border-gold hover:text-black dark:bg-zinc-900 dark:text-zinc-300"
@@ -230,9 +258,18 @@ export default function PlanDetail() {
                     Mark complete
                   </button>
                 )}
+                {!done && !progress && (
+                  <button
+                    onClick={() => startPlan(plan.id)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-gold px-3 py-1.5 text-[12.5px] font-medium text-black shadow-gold"
+                  >
+                    Start plan
+                  </button>
+                )}
                 {done && (
                   <button
-                    onClick={() => completePlanDay(plan.id, d.day)}
+                    onClick={() => inProgress && completePlanDay(plan.id, d.day)}
+                    disabled={!inProgress}
                     className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-gold px-3 py-1.5 text-[12px] font-medium text-black"
                   >
                     <Icon name="check" size={12} />

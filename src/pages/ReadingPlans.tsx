@@ -38,7 +38,12 @@ export default function ReadingPlans() {
     return () => { cancelled = true; };
   }, []);
 
-  const activeCount = plans.filter((p) => getPlanProgress(p.id)).length;
+  const inProgressCount = plans.filter(
+    (p) => getPlanProgress(p.id)?.status === "in_progress"
+  ).length;
+  const completedCount = plans.filter(
+    (p) => getPlanProgress(p.id)?.status === "completed"
+  ).length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -54,7 +59,9 @@ export default function ReadingPlans() {
         <p className="mt-1.5 text-[13px] text-ink-4">
           {loading
             ? "Loading…"
-            : `${plans.length} guided journeys${activeCount ? ` · ${activeCount} in progress` : ""} · pick one and start today`}
+            : `${plans.length} guided journeys${
+                inProgressCount ? ` · ${inProgressCount} in progress` : ""
+              }${completedCount ? ` · ${completedCount} completed` : ""} · pick one and start today`}
         </p>
       </div>
 
@@ -66,13 +73,17 @@ export default function ReadingPlans() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {plans.map((plan) => (
-            <PlanCard
-              key={plan.id}
-              plan={plan}
-              completedDays={getPlanProgress(plan.id)?.completedDays.length ?? 0}
-            />
-          ))}
+          {plans.map((plan) => {
+            const progress = getPlanProgress(plan.id);
+            return (
+              <PlanCard
+                key={plan.id}
+                plan={plan}
+                completedDays={progress?.completedDays.length ?? 0}
+                status={progress?.status}
+              />
+            );
+          })}
         </div>
       )}
 

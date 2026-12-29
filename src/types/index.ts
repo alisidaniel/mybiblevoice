@@ -79,6 +79,7 @@ export interface PlanProgress {
   completedDays: number[];
   startedAt: string; // ISO
   lastReadAt: string; // ISO
+  status: "in_progress" | "completed";
 }
 
 export interface OnboardingPreferences {

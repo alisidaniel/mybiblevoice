@@ -103,40 +103,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
       journalApi.list().catch(() => []),
       plansApi.myPlans().catch(() => []),
       communityApi.feed("yours").catch(() => []),
-    ]).then(([verses, stories, topics_, prefs, streak_, journal_, plans, picks]) => {
-      if (cancelled) return;
-      setSavedVerses(verses);
-      setSavedStories(stories);
-      setTopics(topics_);
-      setPreferences(prefs);         // hasOnboarded derives from this
-      if (streak_) {
-        setStreak({
-          count: streak_.current,
-          longestStreak: streak_.longest,
-          totalActiveDays: streak_.total_active_days,
-          lastActiveDate: streak_.last_active_date,
-          freezesAvailable: 0, freezesUsed: 0, lastFreezeEarnedAt: null,
-        });
-      }
-      setJournal(journal_);
-      plansApi.list().then((planList) => {
+    ])
+      .then(([verses, stories, topics_, prefs, streak_, journal_, plans, picks]) => {
         if (cancelled) return;
+        setSavedVerses(verses);
+        setSavedStories(stories);
+        setTopics(topics_);
+        setPreferences(prefs);
+        if (streak_) {
+          setStreak({
+            count: streak_.current,
+            longestStreak: streak_.longest,
+            totalActiveDays: streak_.total_active_days,
+            lastActiveDate: streak_.last_active_date,
+            freezesAvailable: 0, freezesUsed: 0, lastFreezeEarnedAt: null,
+          });
+        }
+        setJournal(journal_);
         setPlanProgress(
-          plans.map((up, idx) => ({
-            planId: planList[idx]?.slug ?? String(up.plan_id),
+          plans.map((up) => ({
+            planId: up.plan_slug || String(up.plan_id),
             completedDays: up.completed_days ?? [],
             startedAt: up.started_at,
             lastReadAt: up.started_at,
+            status: up.status ?? (up.completed_at ? "completed" : "in_progress"),
           }))
         );
-      }).catch(() => {});
-      setUserPicks(picks);
-      setHydratedFor(userId);       // hydration complete for this user
-    }).catch(() => {
-      if (!cancelled) setHydratedFor(userId);
-    });
+        setUserPicks(picks);
+        setHydratedFor(userId);
+      })
+      .catch(() => {
+        // Hydration failed entirely (e.g. network down). Mark hydrated so the
+        // gate doesn't hang forever — state stays empty, pages show empty states.
+        if (!cancelled) setHydratedFor(userId);
+      });
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [userId, authLoading, hydratedFor]);
 
   const bumpStreak = useCallback(async () => {
