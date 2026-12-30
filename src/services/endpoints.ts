@@ -359,6 +359,10 @@ export const bibleApi = {
     http.get<{ book_id: string; book_name: string; chapter: number; translation: string; verses: BackendVerse[] }>(
       `/api/bible/${book}/${chapter}?translation=${translation}`
     ),
+  verse: (book: string, chapter: number, verse: number, translation: string) =>
+    http.get<BackendVerse>(
+      `/api/bible/${book}/${chapter}/${verse}?translation=${translation}`
+    ),
 };
 
 export const storiesApi = {

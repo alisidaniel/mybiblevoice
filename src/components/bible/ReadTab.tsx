@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { BookPicker } from "./BookPicker";
 import { ChapterReader } from "./ChapterReader";
+import { SwipeReader } from "./SwipeReader";
 import { TranslationBar } from "./TranslationBar";
 import { useBibleReader } from "../../hooks/useBibleReader";
-import { http } from "../../services/api";
 
 export function ReadTab() {
   const {
@@ -18,36 +18,58 @@ export function ReadTab() {
     goToChapter,
     prevChapter,
     nextChapter,
+    readingMode,
+    setReadingMode,
+    swipeIndex,
+    setSwipeIndex,
   } = useBibleReader();
 
   const [pickerOpen, setPickerOpen] = useState(true);
 
-  useEffect(() => {
-  if (!data || !book) return;
-  http.post("/api/me/reading-progress", {
-    translation,
-    book_id: book.id,
-    chapter: data.chapter,
-  }).catch(() => {});
-}, [book?.id, data?.chapter, translation]);
-
   return (
     <div className="flex flex-col gap-4">
-      <TranslationBar value={translation} onChange={setTranslation} />
+      {/* Toolbar: translation + reading mode */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <TranslationBar value={translation} onChange={setTranslation} />
 
+        <div className="flex items-center gap-1 rounded-lg border border-line bg-white p-0.5 dark:border-zinc-800 dark:bg-zinc-900">
+          <button
+            onClick={() => setReadingMode("scroll")}
+            className={`rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${
+              readingMode === "scroll"
+                ? "bg-gold text-black shadow-gold"
+                : "text-ink-3 hover:text-black dark:hover:text-zinc-100"
+            }`}
+          >
+            Scroll
+          </button>
+          <button
+            onClick={() => setReadingMode("swipe")}
+            className={`rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${
+              readingMode === "swipe"
+                ? "bg-gold text-black shadow-gold"
+                : "text-ink-3 hover:text-black dark:hover:text-zinc-100"
+            }`}
+          >
+            Swipe
+          </button>
+        </div>
+      </div>
+
+      {/* Book/chapter picker toggle */}
       <button
         onClick={() => setPickerOpen((v) => !v)}
-        className="inline-flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 py-3 text-left transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900"
+        className="inline-flex items-center justify-between rounded-xl border border-line bg-white px-4 py-3 text-left transition-colors hover:border-gold dark:border-zinc-800 dark:bg-zinc-900"
       >
         <div>
-          <div className="text-[13.5px] font-semibold text-zinc-900 dark:text-zinc-100">
+          <div className="text-[13.5px] font-semibold text-black dark:text-zinc-100">
             {book ? `${book.name} ${chapter}` : "Choose a book"}
           </div>
-          <div className="text-[11.5px] text-zinc-400">
+          <div className="text-[11.5px] text-ink-4">
             {book ? `${book.chapters} chapters · ${translation}` : "Old & New Testament"}
           </div>
         </div>
-        <span className="text-[11px] font-medium text-zinc-400">
+        <span className="text-[11px] font-medium text-ink-4">
           {pickerOpen ? "Hide" : "Change"}
         </span>
       </button>
@@ -65,15 +87,31 @@ export function ReadTab() {
         />
       )}
 
-      <ChapterReader
-        data={data}
-        loading={loading}
-        translation={translation}
-        onPrev={prevChapter}
-        onNext={nextChapter}
-        hasPrev={chapter > 1}
-        hasNext={!!book && chapter < book.chapters}
-      />
+      {/* Reader — scroll or swipe */}
+      {readingMode === "swipe" && data && !loading ? (
+        <SwipeReader
+          verses={data.verses}
+          bookName={data.bookName}
+          chapter={data.chapter}
+          translation={translation}
+          index={swipeIndex}
+          onIndexChange={setSwipeIndex}
+          onPrevChapter={prevChapter}
+          onNextChapter={nextChapter}
+          hasPrev={chapter > 1}
+          hasNext={!!book && chapter < book.chapters}
+        />
+      ) : (
+        <ChapterReader
+          data={data}
+          loading={loading}
+          translation={translation}
+          onPrev={prevChapter}
+          onNext={nextChapter}
+          hasPrev={chapter > 1}
+          hasNext={!!book && chapter < book.chapters}
+        />
+      )}
     </div>
   );
 }

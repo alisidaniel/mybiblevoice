@@ -1,6 +1,7 @@
 import { Icon } from "../ui/Icon";
 import type { StudyFocus, TopicStudyResult } from "../../types/bible";
 import { Markdown } from "../studies/Markdown";
+import { VerseRef } from "../bible/VerseRef";
 
 interface Props {
   subjectType: "topic" | "story";
@@ -101,9 +102,9 @@ export function DeepStudyPanel({
             {study.verseRefs.map((ref) => (
               <span
                 key={ref}
-                className="rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11.5px] font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+                className="rounded-full border border-line bg-white px-2.5 py-1 text-[11.5px] dark:border-zinc-800 dark:bg-zinc-950"
               >
-                {ref}
+                <VerseRef reference={ref} />
               </span>
             ))}
           </div>

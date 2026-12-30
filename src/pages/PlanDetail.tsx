@@ -9,6 +9,7 @@ import { Icon } from "../components/ui/Icon";
 import NotFound from "./NotFound";
 import type { ReadingPlan } from "../types/plans";
 import { InviteFriend } from "../components/plans/InviteFriend";
+import { VerseRef } from "../components/bible/VerseRef";
 
 const GRADIENTS = [
   "from-[#1E1E1E] to-[#0A0A0A]",
@@ -348,7 +349,7 @@ export default function PlanDetail() {
                     )}
                   </div>
                   <div className="text-[12px] text-ink-3 dark:text-zinc-400">
-                    {d.reference}
+                    <VerseRef reference={d.reference} />
                   </div>
                 </div>
               </div>
