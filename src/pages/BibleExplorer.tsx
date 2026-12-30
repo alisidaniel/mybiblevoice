@@ -1,6 +1,7 @@
 import { 
   // useEffect, 
   useState } from "react";
+import { useLocation } from "react-router-dom";
 // import { useNavigate } from "react-router-dom";
 import { BibleTabs, type BibleTab } from "../components/bible/BibleTabs";
 import { TopicTab } from "../components/bible/TopicTab";
@@ -12,6 +13,14 @@ import { ReadTab } from "../components/bible/ReadTab";
 export default function BibleExplorer() {
   // const navigate = useNavigate();
   const [tab, setTab] = useState<BibleTab>("read");
+
+  // "Read in Bible" from another tab only changes the URL, so follow it here.
+  const location = useLocation();
+  const [seenKey, setSeenKey] = useState(location.key);
+  if (seenKey !== location.key) {
+    setSeenKey(location.key);
+    if (new URLSearchParams(location.search).has("book")) setTab("read");
+  }
   // const [credits, setCredits] = useState<number | null>(null);
 
   // useEffect(() => {

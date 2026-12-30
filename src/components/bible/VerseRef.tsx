@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { bibleApi, BOOK_NAMES } from "../../services/endpoints";
+import { parseReference } from "../../lib/parseReference";
+import { bibleApi } from "../../services/endpoints";
 import { Icon } from "../ui/Icon";
 
 interface Props {
@@ -9,47 +11,18 @@ interface Props {
   className?: string;
 }
 
-// Full book name → book_id (derived from BOOK_NAMES + a couple of aliases)
-const NAME_TO_ID: Record<string, string> = (() => {
-  const m: Record<string, string> = {};
-  for (const [id, name] of Object.entries(BOOK_NAMES)) m[name.toLowerCase()] = id;
-  m["psalm"] = "PSA";
-  return m;
-})();
-
-interface Parsed {
-  book: string;
-  bookId: string;
-  chapter: number;
-  verse: number;
-  verseEnd?: number;
-}
-
-function parseRef(ref: string): Parsed | null {
-  // "Book Name 12:3" or "Book Name 12:3-5"
-  const m = ref.trim().match(/^(.+?)\s+(\d+):(\d+)(?:\s*[-–]\s*(\d+))?$/);
-  if (!m) return null;
-  const book = m[1].trim();
-  const bookId = NAME_TO_ID[book.toLowerCase()];
-  if (!bookId) return null;
-  return {
-    book,
-    bookId,
-    chapter: Number(m[2]),
-    verse: Number(m[3]),
-    verseEnd: m[4] ? Number(m[4]) : undefined,
-  };
-}
-
 export function VerseRef({ reference, translation = "BSB", className }: Props) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rootRef = useRef<HTMLSpanElement>(null);
+  const popRef = useRef<HTMLSpanElement>(null);
+  const pointerType = useRef("");
   const navigate = useNavigate();
 
-  const parsed = parseRef(reference);
+  const parsed = parseReference(reference);
+  const label = parsed?.label ?? reference;
 
   const load = async () => {
     if (!parsed || text !== null) return;
@@ -63,29 +36,60 @@ export function VerseRef({ reference, translation = "BSB", className }: Props) {
     setLoading(false);
   };
 
-  const show = () => {
+  const cancelHide = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
+  };
+  const show = () => {
+    cancelHide();
     load();
     setOpen(true);
   };
   const hide = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
+    cancelHide();
     closeTimer.current = setTimeout(() => setOpen(false), 180);
   };
 
-  // Close on outside tap/click
+  // Close on outside tap/click or Escape
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent | TouchEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (!rootRef.current?.contains(target) && !popRef.current?.contains(target)) setOpen(false);
     };
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("touchstart", onDoc);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("touchstart", onDoc);
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
     };
   }, [open]);
+
+  // The popover is portalled to <body> so cards with overflow-hidden can't clip
+  // it. Place it next to the reference, kept inside the viewport.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const anchor = rootRef.current?.getBoundingClientRect();
+      const pop = popRef.current;
+      if (!anchor || !pop) return;
+      const margin = 12;
+      const navHeight = 64;
+      const maxLeft = document.documentElement.clientWidth - pop.offsetWidth - margin;
+      const above = anchor.top - pop.offsetHeight - 8;
+      pop.style.left = `${Math.max(margin, Math.min(anchor.left, maxLeft))}px`;
+      pop.style.top = `${above >= navHeight ? above : anchor.bottom + 8}px`;
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [open, loading, text]);
 
   // Clean up the hide timer on unmount
   useEffect(() => {
@@ -104,28 +108,40 @@ export function VerseRef({ reference, translation = "BSB", className }: Props) {
     navigate(
       `/bible?book=${parsed.bookId}&chapter=${parsed.chapter}&verse=${parsed.verse}`
     );
+    window.scrollTo(0, 0);
   };
 
   return (
     <span ref={rootRef} className={`relative inline-block ${className ?? ""}`}>
       <button
         type="button"
-        onClick={show}
-        onMouseEnter={show}
-        onMouseLeave={hide}
-        onFocus={show}
-        onBlur={hide}
+        aria-expanded={open}
+        onPointerDown={(e) => { pointerType.current = e.pointerType; }}
+        // Touch screens emulate hover, so hover only applies to a real mouse.
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") show(); }}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse") hide(); }}
+        onClick={(e) => {
+          const tapped = e.detail > 0 && pointerType.current !== "mouse";
+          if (tapped && open) setOpen(false);
+          else show();
+          // Keyboard users: move into the popover, which lives at the end of <body>.
+          if (e.detail === 0) {
+            requestAnimationFrame(() => popRef.current?.querySelector("button")?.focus());
+          }
+        }}
         className="inline font-medium text-black underline decoration-gold/70 underline-offset-2 transition-colors hover:decoration-gold dark:text-zinc-100"
       >
-        {reference}
+        {label}
       </button>
 
-      {open && (
+      {open && createPortal(
         <span
-          role="tooltip"
-          className="absolute bottom-full left-0 z-50 mb-2 block w-72 max-w-[85vw] rounded-xl border border-line bg-white p-3 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
-          onMouseEnter={() => { if (closeTimer.current) clearTimeout(closeTimer.current); }}
-          onMouseLeave={hide}
+          ref={popRef}
+          role="dialog"
+          aria-label={label}
+          className="fixed z-[120] block w-72 max-w-[calc(100vw-24px)] rounded-xl border border-line bg-white p-3 text-left shadow-2xl dark:border-zinc-700 dark:bg-zinc-900"
+          onPointerEnter={cancelHide}
+          onPointerLeave={(e) => { if (e.pointerType === "mouse") hide(); }}
         >
           {loading && (
             <span className="block space-y-2">
@@ -144,7 +160,7 @@ export function VerseRef({ reference, translation = "BSB", className }: Props) {
             </span>
           )}
           <span className="mt-2 block text-[10.5px] text-ink-4">
-            {reference} · {translation}
+            {label} · {translation}
           </span>
           <span className="mt-2.5 block">
             <button
@@ -156,7 +172,8 @@ export function VerseRef({ reference, translation = "BSB", className }: Props) {
               Read in Bible
             </button>
           </span>
-        </span>
+        </span>,
+        document.body
       )}
     </span>
   );
