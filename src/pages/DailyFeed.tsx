@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { useAuth } from "../context/AuthContext";
+import { useRequireAuth } from "../hooks/useRequireAuth";
 import { Greeting } from "../components/feed/Greeting";
 import { VerseCard } from "../components/feed/VerseCard";
 import { WhyCard } from "../components/feed/WhyCard";
@@ -37,6 +37,7 @@ export default function DailyFeed() {
     recordActivity,
   } = useApp();
   const { isAuthenticated } = useAuth();
+  const requireAuth = useRequireAuth();
   const { data, loading, error } = useVerse();
   const [amenActive, setAmenActive] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -54,8 +55,9 @@ export default function DailyFeed() {
     }
   }, [isAuthenticated, loading, data, recordActivity]);
 
+  // Stories — public now (the stories endpoint accepts optional auth).
+  // Shown to both logged-in and logged-out users.
   useEffect(() => {
-    if (!isAuthenticated) return;
     let cancelled = false;
     storiesApi
       .list({ testament: "NT" })
@@ -68,8 +70,9 @@ export default function DailyFeed() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated]);
+  }, []);
 
+  // "Marked as read" state — only meaningful when signed in.
   useEffect(() => {
     if (!isAuthenticated) return;
     let cancelled = false;
@@ -88,7 +91,8 @@ export default function DailyFeed() {
   }, [isAuthenticated, translation]);
 
   const handleSave = () => {
-    if (!data || !isAuthenticated) return;
+    if (!data) return;
+    if (!requireAuth()) return;            // ← redirects to login if logged out
     if (saved) {
       unsaveVerse(data.verse.id);
       setToast({ id: `t_${Date.now()}`, title: "Removed", body: "Verse removed from your saved list." });
@@ -98,8 +102,13 @@ export default function DailyFeed() {
     }
   };
 
+  const handleAmen = () => {
+    if (!requireAuth()) return;            // ← redirects to login if logged out
+    setAmenActive((v) => !v);
+  };
+
   const handleToggleRead = async () => {
-    if (!isAuthenticated) return;
+    if (!requireAuth()) return;            // ← redirects to login if logged out
     const today = new Date().toLocaleDateString("en-CA");
     const next = !markedRead;
     setMarkedRead(next);
@@ -109,6 +118,11 @@ export default function DailyFeed() {
     } catch {
       setMarkedRead(!next);
     }
+  };
+
+  const handleAskAI = () => {
+    if (!requireAuth()) return;            // ← AI chat needs auth (uses credits/stream)
+    setChatOpen(true);
   };
 
   const handleShare = (result: "shared" | "copied" | "failed") => {
@@ -121,103 +135,6 @@ export default function DailyFeed() {
     }
   };
 
-  // ─── Public landing ─────────────────────────────────────────────────
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-paper dark:bg-zinc-950">
-        <div className="mx-auto max-w-[640px] px-5 py-10 sm:py-16">
-          <div className="mb-10 flex items-center gap-2.5">
-            <div className="grid h-7 w-7 place-items-center rounded-[7px] bg-gold text-[13px] font-bold text-black">
-              M
-            </div>
-            <span className="text-[15px] font-semibold tracking-tight text-black dark:text-zinc-100">
-              MyBibleVoice
-            </span>
-            <div className="ml-auto flex gap-2">
-              <Link to="/login" className="rounded-lg px-3 py-1.5 text-[13px] font-medium text-ink-2 hover:text-black">
-                Sign in
-              </Link>
-              <Link to="/signup" className="rounded-lg bg-black px-3 py-1.5 text-[13px] font-medium text-white hover:opacity-90">
-                Get started
-              </Link>
-            </div>
-          </div>
-
-          <div className="mb-8">
-            <div className="mb-3 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-ink">
-              <span className="h-[5px] w-[5px] rotate-45 rounded-[1px] bg-gold" aria-hidden />
-              Verse of the day · {formatLongDate(new Date())}
-            </div>
-            {loading && <VerseSkeleton />}
-            {!loading && data && (
-              <VerseCard verse={data.verse} publicMode onShare={handleShare} />
-            )}
-            {!loading && error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-[13.5px] text-red-700">
-                {error}
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-line bg-white p-6 shadow-sm">
-            <h2 className="mb-2 font-serif text-[22px] leading-tight tracking-tight text-black">
-              Make this a daily habit
-            </h2>
-            <p className="mb-5 text-[14px] leading-relaxed text-ink-2">
-              Create a free account to save verses, track your streak, get studies
-              on any topic, and walk through guided reading plans.
-            </p>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Link
-                to="/signup"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-black px-5 py-2.5 text-[13.5px] font-medium text-white transition-opacity hover:opacity-90"
-              >
-                Create a free account
-                <Icon name="arrow-right" size={14} />
-              </Link>
-              <Link
-                to="/login"
-                className="inline-flex items-center justify-center rounded-lg border border-line bg-white px-5 py-2.5 text-[13.5px] font-medium text-ink-2 transition-colors hover:border-gold"
-              >
-                I already have an account
-              </Link>
-            </div>
-          </div>
-
-          <div className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {[
-              { title: "Daily verse", body: "A fresh verse each day, drawn from a curated pool." },
-              { title: "Bible studies", body: "Explore any theme through Scripture — context, cross-references, application." },
-              { title: "Reading plans", body: "Guided journeys through the Psalms, peace, grace, and more." },
-            ].map((f) => (
-              <div key={f.title} className="rounded-xl border border-line bg-white p-4">
-                <div className="mb-1 text-[13px] font-semibold text-black">{f.title}</div>
-                <div className="text-[12.5px] leading-relaxed text-ink-3">{f.body}</div>
-              </div>
-            ))}
-          </div>
-
-          {/* Footer links */}
-          <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-line pt-6 text-[12.5px] text-ink-4">
-            <Link to="/faq" className="hover:text-black hover:underline dark:hover:text-zinc-100">
-              FAQ
-            </Link>
-            <Link to="/terms" className="hover:text-black hover:underline dark:hover:text-zinc-100">
-              Terms
-            </Link>
-            <Link to="/privacy" className="hover:text-black hover:underline dark:hover:text-zinc-100">
-              Privacy
-            </Link>
-            <span className="ml-auto">© {new Date().getFullYear()} MyBibleVoice</span>
-          </div>
-        </div>
-
-        <Toast toast={toast} onClose={() => setToast(null)} />
-      </div>
-    );
-  }
-
-  // ─── Authenticated feed ─────────────────────────────────────────────
   return (
     <div className="flex flex-col gap-6">
       <Greeting
@@ -241,7 +158,7 @@ export default function DailyFeed() {
               verse={data.verse}
               amenActive={amenActive}
               savedActive={saved}
-              onAmen={() => setAmenActive((v) => !v)}
+              onAmen={handleAmen}
               onSave={handleSave}
               onShare={handleShare}
             />
@@ -263,7 +180,7 @@ export default function DailyFeed() {
 
           <button
             data-tour="ask-ai"
-            onClick={() => setChatOpen(true)}
+            onClick={handleAskAI}
             className="group flex items-center justify-between rounded-[14px] border border-line bg-white px-5 py-4 text-left shadow-sm transition-all hover:border-gold"
           >
             <div className="flex items-center gap-3">

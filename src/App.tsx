@@ -37,54 +37,53 @@ import TopicDetail from "./pages/TopicDetail";
 import StoriesPublic from "./pages/StoriesPublic";
 
 
+function Loading() {
+  return (
+    <div className="grid min-h-screen place-items-center bg-[#FAFAFA] text-zinc-400 dark:bg-zinc-950">
+      Loading…
+    </div>
+  );
+}
+
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
   const location = useLocation();
 
-  if (loading) {
-    return (
-      <div className="grid min-h-screen place-items-center bg-[#FAFAFA] text-zinc-400 dark:bg-zinc-950">
-        Loading…
-      </div>
-    );
-  }
+  if (loading) return <Loading />;
+
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    const from = location.pathname + location.search;
+    return <Navigate to="/login" replace state={{ from }} />;
   }
   return <>{children}</>;
 }
 
 function OnboardingGate() {
   const { hasOnboarded, hydrating } = useApp();
-  if (hydrating) {
-    return (
-      <div className="grid min-h-screen place-items-center bg-[#FAFAFA] text-zinc-400 dark:bg-zinc-950">
-        Loading…
-      </div>
-    );
-  }
+  if (hydrating) return <Loading />;
   if (!hasOnboarded) return <Navigate to="/onboarding" replace />;
   return <AppLayout />;
 }
 
-/** For public pages: app shell when signed in, otherwise a plain (optionally styled) container. */
-function OptionalAuthLayout({ guestClassName }: { guestClassName?: string }) {
-  const { isAuthenticated, loading } = useAuth();
+/**
+ * Public reading pages — rendered inside the full app shell (nav + sidebar +
+ * right rail) for EVERYONE: logged-out guests get the same reading experience,
+ * with write actions (save, mark read, start plan, AI study) prompting login
+ * via `useRequireAuth`. Logged-in users who haven't onboarded are still
+ * routed through onboarding.
+ */
+function OptionalAuthLayout() {
+  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { hasOnboarded, hydrating } = useApp();
 
-  if (loading) {
-    return (
-      <div className="grid min-h-screen place-items-center bg-[#FAFAFA] text-zinc-400 dark:bg-zinc-950">
-        Loading…
-      </div>
-    );
+  if (authLoading) return <Loading />;
+
+  if (isAuthenticated) {
+    if (hydrating) return <Loading />;
+    if (!hasOnboarded) return <Navigate to="/onboarding" replace />;
   }
 
-  if (isAuthenticated) return <AppLayout />;
-  return (
-    <div className={guestClassName}>
-      <Outlet />
-    </div>
-  );
+  return <AppLayout />;
 }
 
 function TopicsPage() {
@@ -98,7 +97,7 @@ export default function App() {
       <AppProvider>
         <BrowserRouter>
           <Routes>
-            {/* ─── Public routes ─────────────────────────────────── */}
+            {/* ─── Public routes (no auth, no app shell) ─────────── */}
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -108,17 +107,20 @@ export default function App() {
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/topics/:slug" element={<TopicDetail />} />
             <Route path="/stories" element={<StoriesPublic />} />
-            <Route element={<OptionalAuthLayout guestClassName="mx-auto w-full max-w-[720px] px-4 py-6" />}>
+
+            {/* ─── Public reading pages — full app shell ────────── */}
+            <Route element={<OptionalAuthLayout />}>
               <Route path="/stories/:id" element={<StoryDetail />} />
             </Route>
 
-            {/* Public homepage — DailyFeed renders the public verse + signup
-                CTA for logged-out visitors, and the full feed for logged-in
-                users. Sits outside RequireAuth so crawlers and logged-out
-                visitors can see the daily verse. */}
             <Route element={<OptionalAuthLayout />}>
               <Route index element={<DailyFeed />} />
               <Route path="/topics" element={<TopicsPage />} />
+              <Route path="/bible" element={<BibleExplorer />} />
+              <Route path="/plans" element={<ReadingPlans />} />
+              <Route path="/plans/:id" element={<PlanDetail />} />
+              <Route path="/community" element={<Community />} />
+              <Route path="/community/:id" element={<CommunityDetail />} />
             </Route>
 
             {/* ─── Onboarding — auth required, no app shell ──────── */}
@@ -131,7 +133,7 @@ export default function App() {
               }
             />
 
-            {/* ─── App — auth + onboarded, inside AppLayout ──────── */}
+            {/* ─── Auth-gated: the user's own data ───────────────── */}
             <Route
               element={
                 <RequireAuth>
@@ -142,13 +144,8 @@ export default function App() {
               <Route path="/week" element={<Week />} />
               <Route path="/week/letter" element={<WeekLetter />} />
               <Route path="/journal" element={<Journal />} />
-              <Route path="/bible" element={<BibleExplorer />} />
               <Route path="/saved" element={<Saved />} />
-              <Route path="/community/:id" element={<CommunityDetail />} />
-              <Route path="/community" element={<Community />} />
               <Route path="/community/new" element={<NewPick />} />
-              <Route path="/plans" element={<ReadingPlans />} />
-              <Route path="/plans/:id" element={<PlanDetail />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/billing" element={<Billing />} />

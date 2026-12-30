@@ -5,6 +5,7 @@ import { VersePicker } from "./VersePicker";
 import { DeepStudyPanel } from "./DeepStudyPanel";
 import { useBibleTopic } from "../../hooks/useBibleTopic";
 // import { studiesApi } from "../../services/endpoints";
+import { useRequireAuth } from "../../hooks/useRequireAuth";
 import { Icon } from "../ui/Icon";
 
 export function TopicTab() {
@@ -21,6 +22,7 @@ export function TopicTab() {
     studyLoading,
     runStudy,
   } = useBibleTopic();
+  const requireAuth = useRequireAuth();
 
   // Credits UI disabled for now — studies run without gating.
   // (State kept so re-enabling is just un-commenting the checks below.)
@@ -36,6 +38,8 @@ export function TopicTab() {
   // }, []);
 
   const handleStudy = async (focus: "context" | "connections" | "application" | "all") => {
+
+     if (!requireAuth()) return; 
     // ── Credit gating disabled ──────────────────────────────────────
     // if (credits === null || credits < 5) {
     //   alert("Not enough credits. Visit Billing to purchase more.");

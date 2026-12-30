@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { plansApi, bookName } from "../services/endpoints";
 import { useApp } from "../context/AppContext";
+import { useAuth } from "../context/AuthContext";
+import { useRequireAuth } from "../hooks/useRequireAuth";
 import { SpeakButton } from "../components/audio/SpeakButton";
 import { Icon } from "../components/ui/Icon";
 import NotFound from "./NotFound";
@@ -29,6 +31,8 @@ export default function PlanDetail() {
   const [searchParams] = useSearchParams();
   const inviteCode = searchParams.get("invite");
   const { getPlanProgress, startPlan, completePlanDay, resetPlan } = useApp();
+  const { isAuthenticated } = useAuth();
+  const requireAuth = useRequireAuth();
 
   const [plan, setPlan] = useState<ReadingPlan | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,31 +71,36 @@ export default function PlanDetail() {
     return () => { cancelled = true; };
   }, [id]);
 
-  // Load partners for this plan
+  // Load partners — only when authenticated (the endpoint is optional-auth;
+  // logged-out users get an empty list).
   useEffect(() => {
-    if (!id) return;
+    if (!id || !isAuthenticated) {
+      setPartners([]);
+      return;
+    }
     let cancelled = false;
     plansApi
       .partners(id)
       .then((rows) => { if (!cancelled) setPartners(rows); })
       .catch(() => { if (!cancelled) setPartners([]); });
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, isAuthenticated]);
 
-  // Auto-join when a friend opens a shared invite link (?invite=CODE)
+  // Auto-join when a friend opens a shared invite link (?invite=CODE).
+  // Only fires when authenticated — a logged-out visitor with the link is
+  // sent to /login (with the full path+search preserved by RequireAuth),
+  // lands back here, and the join runs then.
   useEffect(() => {
-    if (!inviteCode || !id) return;
+    if (!inviteCode || !id || !isAuthenticated) return;
     let cancelled = false;
     plansApi
       .joinInvite(inviteCode)
       .then(() => {
         if (cancelled) return;
-        // Refresh partners so the inviter appears in "Reading with you"
         plansApi
           .partners(id)
           .then((rows) => { if (!cancelled) setPartners(rows); })
           .catch(() => {});
-        // Strip the invite param from the URL so it doesn't re-run on refresh
         const next = new URLSearchParams(searchParams);
         next.delete("invite");
         const qs = next.toString();
@@ -101,11 +110,9 @@ export default function PlanDetail() {
           `${window.location.pathname}${qs ? `?${qs}` : ""}`
         );
       })
-      .catch(() => {
-        // invalid/expired code — ignore, the page still renders
-      });
+      .catch(() => { /* invalid/expired code — ignore */ });
     return () => { cancelled = true; };
-  }, [inviteCode, id, searchParams]);
+  }, [inviteCode, id, isAuthenticated, searchParams]);
 
   if (loading) {
     return (
@@ -132,6 +139,26 @@ export default function PlanDetail() {
       ) ?? null;
   const pct = Math.round((completed.length / plan.durationDays) * 100);
 
+  // Auth-gated handlers — redirect to login if not signed in.
+  const onStart = () => {
+    if (!requireAuth()) return;
+    startPlan(plan.id);
+  };
+  const onCompleteDay = (day: number) => {
+    if (!requireAuth()) return;
+    completePlanDay(plan.id, day);
+  };
+  const onInvite = () => {
+    if (!requireAuth()) return;
+    setInviteOpen(true);
+  };
+  const onReset = () => {
+    if (!requireAuth()) return;
+    if (window.confirm("Reset progress for this plan?")) {
+      resetPlan(plan.id);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6">
       {/* Header row */}
@@ -146,7 +173,7 @@ export default function PlanDetail() {
         <div className="flex items-center gap-3">
           {progress && (
             <button
-              onClick={() => setInviteOpen(true)}
+              onClick={onInvite}
               className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-white px-3 py-1.5 text-[12px] font-medium text-gold-ink transition-colors hover:bg-gold hover:text-black dark:bg-zinc-900"
             >
               <Icon name="share" size={13} />
@@ -155,11 +182,7 @@ export default function PlanDetail() {
           )}
           {inProgress && (
             <button
-              onClick={() => {
-                if (window.confirm("Reset progress for this plan?")) {
-                  resetPlan(plan.id);
-                }
-              }}
+              onClick={onReset}
               className="text-[12.5px] font-medium text-ink-4 transition-colors hover:text-red-600"
             >
               Reset
@@ -199,7 +222,7 @@ export default function PlanDetail() {
 
           {!progress ? (
             <button
-              onClick={() => startPlan(plan.id)}
+              onClick={onStart}
               className="mt-6 inline-flex items-center gap-2 rounded-lg bg-gold px-5 py-2.5 text-[13.5px] font-medium text-black shadow-gold transition-opacity hover:opacity-90"
             >
               Start this plan
@@ -220,7 +243,7 @@ export default function PlanDetail() {
                 <div className="h-full w-full rounded-full bg-sage" />
               </div>
               <button
-                onClick={() => startPlan(plan.id)}
+                onClick={onStart}
                 className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-[12.5px] font-medium text-white transition-colors hover:bg-white/10"
               >
                 Start again
@@ -350,7 +373,7 @@ export default function PlanDetail() {
                 )}
                 {!done && inProgress && (
                   <button
-                    onClick={() => completePlanDay(plan.id, d.day)}
+                    onClick={() => onCompleteDay(d.day)}
                     className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:border-gold hover:text-black dark:bg-zinc-900 dark:text-zinc-300"
                   >
                     <Icon name="check" size={12} />
@@ -359,7 +382,7 @@ export default function PlanDetail() {
                 )}
                 {!done && !progress && (
                   <button
-                    onClick={() => startPlan(plan.id)}
+                    onClick={onStart}
                     className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-gold px-3 py-1.5 text-[12.5px] font-medium text-black shadow-gold"
                   >
                     Start plan
@@ -367,7 +390,7 @@ export default function PlanDetail() {
                 )}
                 {done && (
                   <button
-                    onClick={() => inProgress && completePlanDay(plan.id, d.day)}
+                    onClick={() => inProgress && onCompleteDay(d.day)}
                     disabled={!inProgress}
                     className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-gold px-3 py-1.5 text-[12px] font-medium text-black"
                   >

@@ -6,6 +6,7 @@ import { Icon } from "../components/ui/Icon";
 import { useApp } from "../context/AppContext";
 import NotFound from "./NotFound";
 import type { CommunityPick } from "../types";
+import { useRequireAuth } from "../hooks/useRequireAuth";
 
 interface ApiComment {
   id: string;
@@ -21,6 +22,7 @@ export default function CommunityDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { deletePick, user } = useApp();
+  const requireAuth = useRequireAuth();
 
   const [pick, setPick] = useState<CommunityPick | null>(null);
   const [thread, setThread] = useState<ApiComment[]>([]);
@@ -62,6 +64,7 @@ export default function CommunityDetail() {
   if (notFound || !pick) return <NotFound />;
 
   const handleReact = async () => {
+    if (!requireAuth()) return;
     try {
       const updated = await communityApi.react(pick.id);
       setPick(updated);
@@ -70,6 +73,7 @@ export default function CommunityDetail() {
   };
 
   const handleAdd = async (body: string, parentId: string | null) => {
+    if (!requireAuth()) return;
     const c = await communityApi.addComment(pick.id, body, parentId);
     setThread((prev) => [...prev, c as ApiComment]);
   };
