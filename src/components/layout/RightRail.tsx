@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { useApp } from "../../context/AppContext";
+import { useAuth } from "../../context/AuthContext";
+import { GuestActions } from "./GuestActions";
 import { CommunityPicks } from "../community/CommunityPicks";
 import { useStreak } from "../../hooks/useStreak";
 import { useT } from "../../i18n/I18nContext";
@@ -85,6 +87,18 @@ export function StreakCard() {
 }
 
 export function RightRailContent({ onNavigate }: { onNavigate?: () => void } = {}) {
+  const { isAuthenticated } = useAuth();
+
+  return (
+    <div className="flex flex-col gap-3">
+      {isAuthenticated && <MemberCards />}
+      <CommunityPicks onNavigate={onNavigate} showComposer={isAuthenticated} />
+    </div>
+  );
+}
+
+/** Streak, topics and reading history — only meaningful with an account. */
+function MemberCards() {
   const { topics } = useApp();
   const { items } = useReadingProgress();
   const chapterCounts = useBookChapterCounts();
@@ -114,7 +128,7 @@ export function RightRailContent({ onNavigate }: { onNavigate?: () => void } = {
   })();
 
   return (
-    <div className="flex flex-col gap-3">
+    <>
       <StreakCard />
 
       <div className="rounded-[14px] border border-line bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
@@ -186,15 +200,23 @@ export function RightRailContent({ onNavigate }: { onNavigate?: () => void } = {
           })
         )}
       </div>
-
-      <CommunityPicks onNavigate={onNavigate} />
-    </div>
+    </>
   );
 }
 
 export function RightRail() {
+  const { isAuthenticated } = useAuth();
+
   return (
     <aside className="sticky top-[92px] hidden flex-col gap-3 lg:flex">
+      {!isAuthenticated && (
+        <div className="rounded-[14px] border-2 border-gold bg-white p-4 dark:bg-zinc-900">
+          <p className="mb-3 text-[12.5px] leading-relaxed text-ink-2 dark:text-zinc-300">
+            Create a free account to save verses, track your streak and follow reading plans.
+          </p>
+          <GuestActions />
+        </div>
+      )}
       <RightRailContent />
     </aside>
   );

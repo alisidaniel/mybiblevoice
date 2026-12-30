@@ -3,6 +3,8 @@ import { Icon } from "../ui/Icon";
 import { SidebarContent } from "./Sidebar";
 import { RightRailContent } from "./RightRail";
 import { useApp } from "../../context/AppContext";
+import { useAuth } from "../../context/AuthContext";
+import { GuestActions } from "./GuestActions";
 import { useStreak } from "../../hooks/useStreak";
 
 interface Props {
@@ -12,6 +14,7 @@ interface Props {
 
 export function MobileDrawer({ open, onClose }: Props) {
   const { user } = useApp();
+  const { isAuthenticated } = useAuth();
   const streak = useStreak();
 
   useEffect(() => {
@@ -41,21 +44,27 @@ export function MobileDrawer({ open, onClose }: Props) {
       <div className="absolute inset-y-0 left-0 flex w-[88%] max-w-[380px] flex-col bg-[#FAFAFA] shadow-2xl dark:bg-zinc-950">
         {/* header */}
         <div className="flex items-center gap-3 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-zinc-900 text-[12px] font-semibold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
-            {user.avatarInitials}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[13.5px] font-semibold text-zinc-900 dark:text-zinc-100">
-              {user.firstName} {user.lastName}
-            </div>
-            <div className="truncate text-[11.5px] text-zinc-500 dark:text-zinc-400">
-              {user.email}
-            </div>
-          </div>
+          {isAuthenticated ? (
+            <>
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-zinc-900 text-[12px] font-semibold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
+                {user.avatarInitials}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[13.5px] font-semibold text-zinc-900 dark:text-zinc-100">
+                  {user.firstName} {user.lastName}
+                </div>
+                <div className="truncate text-[11.5px] text-zinc-500 dark:text-zinc-400">
+                  {user.email}
+                </div>
+              </div>
+            </>
+          ) : (
+            <GuestActions onNavigate={onClose} />
+          )}
           <button
             onClick={onClose}
             aria-label="Close menu"
-            className="grid h-8 w-8 place-items-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800"
+            className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800"
           >
             <Icon name="x" size={14} />
           </button>
@@ -64,6 +73,7 @@ export function MobileDrawer({ open, onClose }: Props) {
         {/* scroll body */}
         <div className="flex-1 overflow-y-auto p-4">
           {/* streak chip */}
+          {isAuthenticated && (
           <div className="mb-4 flex items-center justify-between rounded-xl border border-zinc-800 bg-gradient-to-b from-zinc-900 to-black px-4 py-3 text-zinc-50">
             <div className="flex items-center gap-2.5">
               <Icon name="flame" size={16} className="text-white/70" />
@@ -92,6 +102,7 @@ export function MobileDrawer({ open, onClose }: Props) {
               {streak.label}
             </div>
           </div>
+          )}
 
           {/* nav */}
           <div className="mb-4">

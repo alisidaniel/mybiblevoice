@@ -1,6 +1,7 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { Icon, type IconName } from "../ui/Icon";
 import { useApp } from "../../context/AppContext";
+import { useAuth } from "../../context/AuthContext";
 
 interface NavRow {
   path: string;
@@ -20,10 +21,19 @@ const items: NavRow[] = [
   { path: "/settings", label: "Settings", icon: "settings" },
 ];
 
+const guestItems: NavRow[] = [
+  { path: "/", label: "Today", icon: "book" },
+  { path: "/bible", label: "Bible Explorer", icon: "book" },
+  { path: "/topics", label: "Topics", icon: "library" },
+  { path: "/plans", label: "Reading Plans", icon: "library" },
+  { path: "/community", label: "Community", icon: "journal" },
+];
+
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void } = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const { topics, savedVerses, toggleTopic } = useApp();
+  const { isAuthenticated } = useAuth();
 
   const isActive = (path: string) =>
     path === "/" ? location.pathname === "/" : location.pathname === path;
@@ -35,7 +45,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void } = {})
 
   return (
     <div className="flex flex-col gap-px">
-      {items.map((item) => {
+      {(isAuthenticated ? items : guestItems).map((item) => {
         const active = isActive(item.path);
         return (
           <button
@@ -70,6 +80,8 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void } = {})
         );
       })}
 
+      {isAuthenticated && (
+        <>
       <div className="px-2.5 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-wide text-ink-4">
         Topics
       </div>
@@ -98,6 +110,8 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void } = {})
         <Icon name="plus" size={13} />
         Add topic
       </button>
+        </>
+      )}
     </div>
   );
 }

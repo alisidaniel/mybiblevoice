@@ -164,19 +164,21 @@ export default function DailyFeed() {
             />
           </div>
 
-          <div className="flex items-center justify-center">
-            <button
-              onClick={handleToggleRead}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-[12.5px] font-medium transition-colors ${
-                markedRead
-                  ? "border-gold bg-gold text-black hover:opacity-90"
-                  : "border-line bg-white text-ink-2 hover:border-gold"
-              }`}
-            >
-              {markedRead && <Icon name="check" size={13} />}
-              {markedRead ? "Marked as read" : "Mark as read"}
-            </button>
-          </div>
+          {isAuthenticated && (
+            <div className="flex items-center justify-center">
+              <button
+                onClick={handleToggleRead}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-[12.5px] font-medium transition-colors ${
+                  markedRead
+                    ? "border-gold bg-gold text-black hover:opacity-90"
+                    : "border-line bg-white text-ink-2 hover:border-gold"
+                }`}
+              >
+                {markedRead && <Icon name="check" size={13} />}
+                {markedRead ? "Marked as read" : "Mark as read"}
+              </button>
+            </div>
+          )}
 
           <button
             data-tour="ask-ai"
@@ -219,7 +221,7 @@ export default function DailyFeed() {
 
       {stories.length > 0 && <StoryGrid stories={stories} />}
 
-      {tour.active && tour.currentStep && (
+      {isAuthenticated && tour.active && tour.currentStep && (
         <TourOverlay
           step={tour.currentStep}
           stepIndex={tour.stepIndex}

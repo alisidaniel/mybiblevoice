@@ -5,6 +5,7 @@ import { IconButton } from "../ui/IconButton";
 import { Avatar } from "../ui/Avatar";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { useAuth } from "../../context/AuthContext";
+import { GuestActions } from "./GuestActions";
 import { useStreak } from "../../hooks/useStreak";
 import type { User } from "../../types";
 
@@ -12,8 +13,8 @@ const NAV_ITEMS = [
   { path: "/", label: "Today" },
   { path: "/bible", label: "Bible" },
   { path: "/topics", label: "Topics" },
-  { path: "/journal", label: "Journal" },
-  { path: "/week", label: "Week" },
+  { path: "/journal", label: "Journal", authOnly: true },
+  { path: "/week", label: "Week", authOnly: true },
 ];
 
 interface NavbarProps {
@@ -24,7 +25,7 @@ interface NavbarProps {
 export function Navbar({ user, onMenuClick }: NavbarProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { logout } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
   const streak = useStreak();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -73,7 +74,7 @@ export function Navbar({ user, onMenuClick }: NavbarProps) {
 
       {/* desktop nav */}
       <div className="hidden items-center gap-0.5 md:flex">
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS.filter((item) => isAuthenticated || !item.authOnly).map((item) => {
           const active = isActive(item.path);
           return (
             <button
@@ -96,20 +97,25 @@ export function Navbar({ user, onMenuClick }: NavbarProps) {
 
       <div className="ml-auto flex items-center gap-1.5">
         {/* streak chip — mobile only */}
-        <button
-          onClick={onMenuClick}
-          aria-label="Open streak details"
-          className="mr-1 inline-flex items-center gap-1.5 rounded-full border border-gold bg-white px-2.5 py-1 text-[12px] font-medium text-gold-ink transition-colors hover:border-gold lg:hidden dark:bg-zinc-900"
-        >
-          <Icon name="flame" size={12} className="text-gold" />
-          <span className="tabular-nums">{streak.count}</span>
-        </button>
+        {isAuthenticated && (
+          <button
+            onClick={onMenuClick}
+            aria-label="Open streak details"
+            className="mr-1 inline-flex items-center gap-1.5 rounded-full border border-gold bg-white px-2.5 py-1 text-[12px] font-medium text-gold-ink transition-colors hover:border-gold lg:hidden dark:bg-zinc-900"
+          >
+            <Icon name="flame" size={12} className="text-gold" />
+            <span className="tabular-nums">{streak.count}</span>
+          </button>
+        )}
 
         <ThemeToggle />
-        <IconButton aria-label="Notifications" hasBadge>
-          <Icon name="bell" />
-        </IconButton>
+        {isAuthenticated && (
+          <IconButton aria-label="Notifications" hasBadge>
+            <Icon name="bell" />
+          </IconButton>
+        )}
 
+        {!isAuthenticated ? <GuestActions /> : (
         <div className="relative" ref={menuRef}>
           <Avatar
             initials={user.avatarInitials}
@@ -163,6 +169,7 @@ export function Navbar({ user, onMenuClick }: NavbarProps) {
             </div>
           )}
         </div>
+        )}
       </div>
     </nav>
   );
