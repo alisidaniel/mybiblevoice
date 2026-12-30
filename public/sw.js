@@ -1,4 +1,4 @@
-const CACHE = "mybiblevoice-v3";
+const CACHE = "mybiblevoice-v4";
 const PRECACHE = ["/", "/index.html", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -35,20 +35,41 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for everything else
+  // Vite's build output has a content hash in every filename, so a cached copy
+  // can never be stale.
+  if (url.pathname.startsWith("/assets/")) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ??
+          fetch(request).then((response) => {
+            // A removed asset is rewritten to index.html by the host; don't cache that.
+            const isHtml = response.headers.get("content-type")?.includes("text/html");
+            if (response.ok && !isHtml) save(event, request, response);
+            return response;
+          })
+      )
+    );
+    return;
+  }
+
+  // Network-first for pages and unhashed files, so a new deploy shows up on the
+  // next load. The cache is only the offline fallback.
+  const key = request.mode === "navigate" ? "/index.html" : request;
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((c) => c.put(request, copy));
-          return response;
-        })
-        .catch(() => caches.match("/index.html"));
-    })
+    fetch(request)
+      .then((response) => {
+        if (response.ok) save(event, key, response);
+        return response;
+      })
+      .catch(() => caches.match(key).then((r) => r ?? Response.error()))
   );
 });
+
+function save(event, key, response) {
+  const copy = response.clone();
+  event.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy)));
+}
 
 // Handle incoming push notifications
 self.addEventListener("push", (event) => {
